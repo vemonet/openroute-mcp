@@ -36,6 +36,8 @@
 
 - Update mcp registry server config - ([18499d5](https://github.com/vemonet/openroute-mcp/commit/18499d51e6bada8a47e17678c6f157da5a7e7842))
 - Migrate to Vite+ with pre-commit hook, no map for geocoding tools - ([7cf9906](https://github.com/vemonet/openroute-mcp/commit/7cf9906fa7d97e8c6af3aa733e1b80d6c9102d01))
+- Release workflow with npm version, git-cliff and gh - ([cd1803b](https://github.com/vemonet/openroute-mcp/commit/cd1803b12a30428bc5cbef7ad0ca388c5b8da91c))
+- Run vp fmt on staged files before vp check - ([88e39b5](https://github.com/vemonet/openroute-mcp/commit/88e39b5ffb24f0e2aa74be190992cd8026d02e67))
 
 ### 🧩 Other
 

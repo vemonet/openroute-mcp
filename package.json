@@ -1,6 +1,6 @@
 {
   "name": "openroute-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "MCP server to plan routes with the OpenRouteService API, with an interactive map app. Runs on Cloudflare Workers.",
   "license": "MIT",

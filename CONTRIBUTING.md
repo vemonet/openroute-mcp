@@ -54,22 +54,30 @@ Then open http://localhost:5173/map.html (also `?demo=reachable_area`, `?demo=po
 npm run check
 ```
 
-Runs type checking, linting, tests and a dry-run deploy. Tests use canned OpenRouteService responses, they do not consume API quota.
+Runs formatting and lint checks, type checking, tests and a dry-run deploy. Tests use canned OpenRouteService responses, they do not consume API quota.
+
+Formatting, linting and tests use [Vite+](https://viteplus.dev) (`vp`), configured in `vite.config.ts`. Fix formatting and lint issues with:
+
+```sh
+npm run fmt
+```
+
+A pre-commit hook (`.vite-hooks/pre-commit`) runs `vp check --fix` on staged files. It is installed by `npm install`, disable it in your clone with `npx vp hooks disable`.
 
 ## 📂 Structure
 
-| Path | Content |
-| --- | --- |
-| `cloudflare.config.ts` | Worker name, compatibility settings, secrets and variables |
-| `src/index.ts` | Worker entry point, stateless MCP handler from the Cloudflare `agents` library |
-| `src/server.ts` | MCP server: tools, prompts and the map resource |
-| `src/ors.ts` | OpenRouteService API client |
-| `src/analytics.ts`, `stats.sql` | Anonymous usage statistics with Analytics Engine |
-| `src/overpass.ts` | OpenStreetMap queries through the Overpass API |
-| `src/swiss.ts` | Known trails from the Swiss geo API |
-| `src/types.ts`, `src/format.ts`, `src/gpx.ts` | Code shared by the Worker and the view |
-| `view/` | Interactive map view (MCP App) |
-| `test/` | Tests |
+| Path                                          | Content                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| `cloudflare.config.ts`                        | Worker name, compatibility settings, secrets and variables                     |
+| `src/index.ts`                                | Worker entry point, stateless MCP handler from the Cloudflare `agents` library |
+| `src/server.ts`                               | MCP server: tools, prompts and the map resource                                |
+| `src/ors.ts`                                  | OpenRouteService API client                                                    |
+| `src/analytics.ts`, `stats.sql`               | Anonymous usage statistics with Analytics Engine                               |
+| `src/overpass.ts`                             | OpenStreetMap queries through the Overpass API                                 |
+| `src/swiss.ts`                                | Known trails from the Swiss geo API                                            |
+| `src/types.ts`, `src/format.ts`, `src/gpx.ts` | Code shared by the Worker and the view                                         |
+| `view/`                                       | Interactive map view (MCP App)                                                 |
+| `test/`                                       | Tests                                                                          |
 
 ## 🏷️ Release
 

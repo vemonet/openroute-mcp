@@ -7,7 +7,10 @@ import { overpassConfigFromEnv } from "./overpass";
 import { SERVER_NAME, SERVER_VERSION, createServer } from "./server";
 
 const list = (value?: string) => {
-  const items = (value ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const items = (value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   return items.length ? items : undefined;
 };
 

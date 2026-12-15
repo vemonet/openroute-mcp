@@ -15,17 +15,7 @@ import {
   searchRoutes,
 } from "./overpass";
 import { type KnownTrail, isInSwitzerland, searchSwissTrails, swissLayer } from "./swiss";
-import {
-  type FeaturesData,
-  type LocationResult,
-  type LonLat,
-  MAP_RESOURCE_URI,
-  type MapFeature,
-  RANGE_TYPES,
-  ROUTE_TOOL,
-  ROUTE_TYPES,
-  type RouteData,
-} from "./types";
+import { type FeaturesData, type LonLat, MAP_RESOURCE_URI, type MapFeature, RANGE_TYPES, ROUTE_TOOL, ROUTE_TYPES, type RouteData } from "./types";
 
 export const SERVER_NAME = "openroute-mcp";
 export const SERVER_VERSION = "1.0.0";
@@ -41,9 +31,7 @@ export interface ServerOptions {
 const TILE_DOMAINS = ["https://tile.openstreetmap.org", "https://*.tile.opentopomap.org", "https://*.tile-cyclosm.openstreetmap.fr"];
 const MAP_UI_META = { ui: { csp: { resourceDomains: TILE_DOMAINS }, prefersBorder: true } };
 
-const routeTypeSchema = z
-  .enum(ROUTE_TYPES)
-  .describe('Type of route, e.g. "driving-car", "cycling-mountain", "cycling-regular", "foot-hiking"');
+const routeTypeSchema = z.enum(ROUTE_TYPES).describe('Type of route, e.g. "driving-car", "cycling-mountain", "cycling-regular", "foot-hiking"');
 const lonLatSchema = z.array(z.number()).length(2);
 const apiKeySchema = z
   .string()
@@ -64,19 +52,9 @@ function toLonLat(value: number[], label: string): LonLat {
 
 const text = (value: string) => ({ type: "text" as const, text: value });
 
-const locationsToFeatures = (title: string, results: LocationResult[]): FeaturesData => ({
-  kind: "features",
-  title,
-  features: results.map((r) => ({
-    name: `${r.rank}. ${r.name}`,
-    category: r.layer,
-    point: [r.longitude, r.latitude],
-    ...(r.address ? { tags: { address: r.address } } : {}),
-  })),
-});
-
 const trailName = (trail: KnownTrail) =>
-  String(["name", "title", "chmobil_title", "label", "bezeichnung"].map((k) => trail.attributes[k]).find((v) => typeof v === "string" && v) ?? trail.layer);
+  ["name", "title", "chmobil_title", "label", "bezeichnung"].map((k) => trail.attributes[k]).find((v): v is string => typeof v === "string" && v !== "") ??
+  trail.layer;
 
 /** Compact description of map features for the model, without geometry. */
 function describeFeatures(features: MapFeature[]): string {
@@ -171,25 +149,23 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
 
   // --- Geocoding
 
-  registerAppTool(
-    server,
+  // No map for geocoding: agents call these tools many times to resolve places, a map per call clutters the conversation
+  server.registerTool(
     "search_location_coordinates",
     {
       title: "Search location coordinates",
       description: "Search for possible coordinates of a location (address or place name). Returns the best matches with coordinates, address and metadata.",
       inputSchema: z.object({ location: z.string().min(1).describe("Location string (address or place name)"), api_key: apiKeySchema }),
       annotations: READ_ONLY,
-      _meta: mapToolMeta,
     },
     async ({ location, api_key }) => {
       const results = await geocodeSearch(withUserKey(ors, api_key), location);
       if (!results.length) throw new Error(`Could not geocode location: ${location}`);
-      return { content: [text(JSON.stringify(results))], structuredContent: { ...locationsToFeatures(`Matches for "${location}"`, results), results } };
+      return { content: [text(JSON.stringify(results))], structuredContent: { results } };
     },
   );
 
-  registerAppTool(
-    server,
+  server.registerTool(
     "get_coordinates_object",
     {
       title: "Reverse geocode coordinates",
@@ -200,13 +176,11 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
         api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
-      _meta: mapToolMeta,
     },
     async ({ lon, lat, api_key }) => {
       const results = await geocodeReverse(withUserKey(ors, api_key), lon, lat);
       if (!results.length) throw new Error(`Could not reverse geocode location: [${lon}, ${lat}]`);
-      const data = locationsToFeatures(`Places around ${lat.toFixed(5)}, ${lon.toFixed(5)}`, results);
-      return { content: [text(JSON.stringify(results))], structuredContent: { ...data, around: { center: [lon, lat], radius: 0 }, results } };
+      return { content: [text(JSON.stringify(results))], structuredContent: { results } };
     },
   );
 
@@ -302,10 +276,7 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
       title: "Search points of interest",
       description: "Search for points of interest (POIs) in an area, and show them on an interactive map.",
       inputSchema: z.object({
-        bounding_box_coordinates: z
-          .array(lonLatSchema)
-          .length(2)
-          .describe("Coordinates defining a bounding box as [[min_lon, min_lat], [max_lon, max_lat]]"),
+        bounding_box_coordinates: z.array(lonLatSchema).length(2).describe("Coordinates defining a bounding box as [[min_lon, min_lat], [max_lon, max_lat]]"),
         filters_name: z.array(z.string()).optional().describe('Optional explicitly mentioned list of names to filter POIs, e.g. ["Gas station", "Restaurant"]'),
         api_key: apiKeySchema,
       }),
@@ -344,7 +315,9 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
       const from = toLonLat(from_coordinates, "from_coordinates");
       const to = toLonLat(to_coordinates, "to_coordinates");
       if (!isInSwitzerland(from) || !isInSwitzerland(to)) {
-        return { content: [text("Known route search is currently only available for locations in Switzerland. The provided coordinates are outside Switzerland.")] };
+        return {
+          content: [text("Known route search is currently only available for locations in Switzerland. The provided coordinates are outside Switzerland.")],
+        };
       }
       const layer = swissLayer(route_type);
       if (!layer) {
@@ -358,12 +331,7 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
       const data: FeaturesData = {
         kind: "features",
         title: "Known trails",
-        features: [
-          { name: "Start", point: from },
-          { name: "Destination", point: to },
-          ...toFeatures(start, "start"),
-          ...toFeatures(end, "destination"),
-        ],
+        features: [{ name: "Start", point: from }, { name: "Destination", point: to }, ...toFeatures(start, "start"), ...toFeatures(end, "destination")],
       };
       return {
         content: [
@@ -481,7 +449,9 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
         content: [
           text(
             `Route (${route.route_type}): ${formatDistance(route.distance)}, about ${formatDuration(route.duration)}.\n` +
-              (features.length ? `Places within ${args.distance} m of the route:\n${describeFeatures(features)}` : `No matching places within ${args.distance} m of the route`),
+              (features.length
+                ? `Places within ${args.distance} m of the route:\n${describeFeatures(features)}`
+                : `No matching places within ${args.distance} m of the route`),
           ),
         ],
         structuredContent: { ...data },

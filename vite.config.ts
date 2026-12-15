@@ -1,5 +1,5 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
-import { type Plugin, build, defineConfig } from "vite";
+import { type Plugin, build, defineConfig, lazyPlugins } from "vite-plus";
 
 /** Build the map view before the Worker, which imports view/dist/map.html as a string. */
 function mapView(): Plugin {
@@ -15,5 +15,14 @@ function mapView(): Plugin {
 
 // Builds the Worker described in cloudflare.config.ts. Used by `cf dev`, `cf build` and `cf deploy`.
 export default defineConfig({
-  plugins: [mapView(), cloudflare()],
+  staged: {
+    "*": "vp check --fix",
+  },
+  fmt: { printWidth: 160 },
+  lint: {
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    options: { typeAware: true, typeCheck: true },
+  },
+  plugins: lazyPlugins(() => [mapView(), cloudflare()]),
 });

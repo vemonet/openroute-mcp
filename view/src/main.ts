@@ -1,10 +1,4 @@
-import {
-  App,
-  type McpUiHostContext,
-  applyDocumentTheme,
-  applyHostFonts,
-  applyHostStyleVariables,
-} from "@modelcontextprotocol/ext-apps";
+import { App, type McpUiHostContext, applyDocumentTheme, applyHostFonts, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatDistance, formatDuration } from "../../src/format";
@@ -371,10 +365,7 @@ function renderReachableArea(data: ReachableAreaData) {
     L.circleMarker(latLng(center), { radius: 6, color: "#fff", weight: 2, fillColor: "#1a1a18", fillOpacity: 1 }).addTo(overlay);
   }
   map.fitBounds(overlay.getBounds(), { padding: [24, 24] });
-  setStats([
-    { label: "", value: ROUTE_LABELS[data.route_type] },
-    ...values.map((value) => ({ label: "", value: format(value), color: color(value) })),
-  ]);
+  setStats([{ label: "", value: ROUTE_LABELS[data.route_type] }, ...values.map((value) => ({ label: "", value: format(value), color: color(value) }))]);
 }
 
 // --- Points of interest
@@ -385,7 +376,13 @@ function renderPois(data: PoisData) {
   setRouteControls(false);
   chooseBaseLayer();
   const [[west, south], [east, north]] = data.bbox;
-  L.rectangle([[south, west], [north, east]], { color: "#2563eb", weight: 1.5, dashArray: "5 6", fill: false, interactive: false }).addTo(overlay);
+  L.rectangle(
+    [
+      [south, west],
+      [north, east],
+    ],
+    { color: "#2563eb", weight: 1.5, dashArray: "5 6", fill: false, interactive: false },
+  ).addTo(overlay);
   for (const poi of data.pois) {
     const popup = node("div");
     popup.append(node("b", poi.name));
@@ -410,7 +407,13 @@ function renderPois(data: PoisData) {
 // --- Generic features: places and trails
 
 const FEATURE_COLORS = ["#db2777", "#7c3aed", "#ea580c", "#059669", "#0891b2", "#ca8a04", "#4f46e5", "#be123c"];
-const TAG_LABELS: Record<string, string> = { ele: "Elevation (m)", opening_hours: "Open", "addr:street": "Street", "addr:city": "City", "osmc:symbol": "Waymark" };
+const TAG_LABELS: Record<string, string> = {
+  ele: "Elevation (m)",
+  opening_hours: "Open",
+  "addr:street": "Street",
+  "addr:city": "City",
+  "osmc:symbol": "Waymark",
+};
 
 function featurePopup(feature: MapFeature): HTMLElement {
   const popup = node("div");
@@ -438,10 +441,15 @@ function renderFeatures(data: FeaturesData) {
   const outline = { color: "#2563eb", weight: 1.5, dashArray: "5 6", fill: false, interactive: false };
   if (data.bbox) {
     const [[west, south], [east, north]] = data.bbox;
-    L.rectangle([[south, west], [north, east]], outline).addTo(overlay);
+    L.rectangle(
+      [
+        [south, west],
+        [north, east],
+      ],
+      outline,
+    ).addTo(overlay);
   }
-  if (data.around?.radius) L.circle(latLng(data.around.center), { ...outline, radius: data.around.radius }).addTo(overlay);
-  else if (data.around) L.circleMarker(latLng(data.around.center), { radius: 5, color: "#fff", weight: 2, fillColor: "#1a1a18", fillOpacity: 1, interactive: false }).addTo(overlay);
+  if (data.around) L.circle(latLng(data.around.center), { ...outline, radius: data.around.radius }).addTo(overlay);
   if (data.route) {
     const points = data.route.coordinates.map(latLng);
     L.polyline(points, { color: "#fff", weight: 8, opacity: 0.9, interactive: false }).addTo(overlay);
@@ -460,8 +468,16 @@ function renderFeatures(data: FeaturesData) {
       const swatch = node("span", undefined, "swatch");
       swatch.style.background = color;
       item.prepend(swatch);
-      L.polyline(feature.lines.map((line) => line.map(latLng)), { color: "#fff", weight: 7, opacity: 0.8, interactive: false }).addTo(group);
-      L.polyline(feature.lines.map((line) => line.map(latLng)), { color, weight: 4, opacity: 0.9 }).bindTooltip(feature.name, { sticky: true }).addTo(group);
+      L.polyline(
+        feature.lines.map((line) => line.map(latLng)),
+        { color: "#fff", weight: 7, opacity: 0.8, interactive: false },
+      ).addTo(group);
+      L.polyline(
+        feature.lines.map((line) => line.map(latLng)),
+        { color, weight: 4, opacity: 0.9 },
+      )
+        .bindTooltip(feature.name, { sticky: true })
+        .addTo(group);
     }
     if (feature.point) {
       // Points listed with trails are landmarks (start, destination): keep them neutral
@@ -628,7 +644,7 @@ if (import.meta.env.DEV && window.parent === window) {
   void import("./demo").then(({ demoHost, demoData }) => {
     host = { ...demoHost, download: async (...args) => browserDownload(...args) };
     fullscreenBtn.hidden = false;
-    fullscreenBtn.onclick = () => fullscreenBtn.textContent = appEl.classList.toggle("fullscreen") ? "Collapse" : "Expand";
+    fullscreenBtn.onclick = () => (fullscreenBtn.textContent = appEl.classList.toggle("fullscreen") ? "Collapse" : "Expand");
     render(demoData(new URLSearchParams(location.search).get("demo") ?? "route"));
   });
 } else {

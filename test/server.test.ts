@@ -1,13 +1,17 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createServer } from "../src/server";
 import { MAP_RESOURCE_URI } from "../src/types";
 import { directionsResponse, geocodeResponse, overpassPlaces, overpassRoutes, stubFetch } from "./fixtures";
 
 async function connect(routes: Parameters<typeof stubFetch>[0]) {
   const stub = stubFetch(routes);
-  const server = createServer({ ors: { apiUrl: "https://ors.test", apiKey: "k", fetch: stub.fetcher }, overpass: { apiUrl: "https://overpass.test/api/interpreter", fetch: stub.fetcher }, mapHtml: "<html>map</html>" });
+  const server = createServer({
+    ors: { apiUrl: "https://ors.test", apiKey: "k", fetch: stub.fetcher },
+    overpass: { apiUrl: "https://overpass.test/api/interpreter", fetch: stub.fetcher },
+    mapHtml: "<html>map</html>",
+  });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: "test", version: "1.0.0" });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
@@ -31,8 +35,12 @@ describe("MCP server", () => {
       "search_osm_routes",
       "search_pois",
     ]);
-    // Every tool returns something that can be put on the map
+    // Every tool shows its results on the map, except the geocoding tools that agents call repeatedly
     for (const tool of tools) {
+      if (["search_location_coordinates", "get_coordinates_object"].includes(tool.name)) {
+        expect(tool._meta?.ui, tool.name).toBeUndefined();
+        continue;
+      }
       expect((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, tool.name).toBe(MAP_RESOURCE_URI);
     }
     const { prompts } = await client.listPrompts();
@@ -55,7 +63,11 @@ describe("MCP server", () => {
       arguments: { route_type: "foot-hiking", from_coordinates: [6.63141, 46.520381], to_coordinates: [6.66, 46.535], waypoints: [[6.65, 46.53]] },
     });
     expect(result.isError).toBeFalsy();
-    expect(requests[0]!.body.coordinates).toEqual([[6.63141, 46.520381], [6.65, 46.53], [6.66, 46.535]]);
+    expect(requests[0]!.body.coordinates).toEqual([
+      [6.63141, 46.520381],
+      [6.65, 46.53],
+      [6.66, 46.535],
+    ]);
     const summary = textOf(result);
     expect(summary).toContain("Route (foot-hiking): 2.8 km, about 40 min, 115 m ascent, 30 m descent.");
     expect(summary).toContain("Rue <Centrale> (900 m)");
@@ -95,11 +107,7 @@ describe("MCP server", () => {
     const { client } = await connect({ "/pelias/v1/search": { body: geocodeResponse } });
     const result = await client.callTool({ name: "search_location_coordinates", arguments: { location: "Lausanne" } });
     expect(JSON.parse(textOf(result))[0]).toMatchObject({ name: "Lausanne", longitude: 6.632273 });
-    expect(result.structuredContent).toMatchObject({
-      kind: "features",
-      title: 'Matches for "Lausanne"',
-      features: [{ name: "1. Lausanne", point: [6.632273, 46.519653], tags: { address: "Lausanne, VD, Switzerland" } }, { name: "2. Unknown" }],
-    });
+    expect(result.structuredContent).toMatchObject({ results: [{ name: "Lausanne", longitude: 6.632273 }, { name: "Unknown" }] });
   });
 
   it("searches OpenStreetMap features around a point", async () => {
@@ -139,12 +147,30 @@ describe("MCP server", () => {
     const { client, requests } = await connect({ "/api/interpreter": { body: overpassRoutes } });
     const result = await client.callTool({
       name: "search_osm_routes",
-      arguments: { kind: "hiking", bounding_box_coordinates: [[6.6, 46.5], [6.7, 46.6]] },
+      arguments: {
+        kind: "hiking",
+        bounding_box_coordinates: [
+          [6.6, 46.5],
+          [6.7, 46.6],
+        ],
+      },
     });
-    expect(requests[0]!.body).toBe('[out:json][timeout:25];relation["type"="route"]["route"~"^(hiking|foot)$"](46.5,6.6,46.6,6.7);out geom(46.5,6.6,46.6,6.7) 20;');
+    expect(requests[0]!.body).toBe(
+      '[out:json][timeout:25];relation["type"="route"]["route"~"^(hiking|foot)$"](46.5,6.6,46.6,6.7);out geom(46.5,6.6,46.6,6.7) 20;',
+    );
     const data = result.structuredContent as { features: { name: string; category: string; lines: number[][][]; tags: Record<string, string> }[] };
     expect(data.features[0]).toMatchObject({ name: "Via Francigena", category: "international hiking route", tags: { ref: "70", distance: "1900 km" } });
-    expect(data.features[0]!.lines).toEqual([[[6.6, 46.5], [6.61, 46.51], [6.62, 46.52]], [[6.62, 46.52], [6.63, 46.53]]]);
+    expect(data.features[0]!.lines).toEqual([
+      [
+        [6.6, 46.5],
+        [6.61, 46.51],
+        [6.62, 46.52],
+      ],
+      [
+        [6.62, 46.52],
+        [6.63, 46.53],
+      ],
+    ]);
     expect(textOf(result)).toContain('"sample_points":[[6.6,46.5]');
     expect(textOf(result)).not.toContain('"lines"');
   });
@@ -153,7 +179,13 @@ describe("MCP server", () => {
     const { client, requests } = await connect({ "/geojson": { body: directionsResponse }, "/api/interpreter": { body: overpassPlaces } });
     const result = await client.callTool({
       name: "search_along_route",
-      arguments: { route_type: "cycling-mountain", from_coordinates: [6.63141, 46.520381], to_coordinates: [6.66, 46.535], categories: ["drinking_water"], distance: 250 },
+      arguments: {
+        route_type: "cycling-mountain",
+        from_coordinates: [6.63141, 46.520381],
+        to_coordinates: [6.66, 46.535],
+        categories: ["drinking_water"],
+        distance: 250,
+      },
     });
     expect(result.isError).toBeFalsy();
     expect(requests).toHaveLength(2);

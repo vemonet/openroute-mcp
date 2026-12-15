@@ -46,7 +46,17 @@ export const geocodeResponse = {
 export const isochronesResponse = {
   features: [
     {
-      geometry: { type: "Polygon", coordinates: [[[6.6, 46.5], [6.7, 46.5], [6.7, 46.6], [6.6, 46.5]]] },
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [6.6, 46.5],
+            [6.7, 46.5],
+            [6.7, 46.6],
+            [6.6, 46.5],
+          ],
+        ],
+      },
       properties: { group_index: 0, value: 600, center: [6.63, 46.52], area: 12_500_000 },
     },
   ],
@@ -82,7 +92,14 @@ export const overpassRoutes = {
       members: [
         { type: "way", ref: 1, geometry: [{ lat: 46.5, lon: 6.6 }, null, { lat: 46.51, lon: 6.61 }, { lat: 46.52, lon: 6.62 }] },
         { type: "node", ref: 2, lat: 46.5, lon: 6.6 },
-        { type: "way", ref: 3, geometry: [{ lat: 46.52, lon: 6.62 }, { lat: 46.53, lon: 6.63 }] },
+        {
+          type: "way",
+          ref: 3,
+          geometry: [
+            { lat: 46.52, lon: 6.62 },
+            { lat: 46.53, lon: 6.63 },
+          ],
+        },
       ],
     },
   ],
@@ -105,7 +122,7 @@ export interface RecordedRequest {
 export function stubFetch(routes: Record<string, { status?: number; body: unknown }>) {
   const requests: RecordedRequest[] = [];
   const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(String(input));
+    const url = new URL(input instanceof Request ? input.url : input);
     requests.push({
       url,
       method: init?.method ?? "GET",

@@ -1,17 +1,6 @@
 // Minimal OpenRouteService API client: https://openrouteservice.org/dev/#/api-docs
 // The public services are hosted by HeiGIT under https://api.heigit.org/<service name>/<API version>
-import type {
-  LocationResult,
-  LonLat,
-  LonLatEle,
-  Poi,
-  PoisData,
-  RangeType,
-  ReachableAreaData,
-  RouteData,
-  RouteStep,
-  RouteType,
-} from "./types";
+import type { LocationResult, LonLat, LonLatEle, Poi, PoisData, RangeType, ReachableAreaData, RouteData, RouteStep, RouteType } from "./types";
 
 /** Routing service (directions, isochrones), can be replaced by a self-hosted instance */
 export const DEFAULT_API_URL = "https://api.heigit.org/openrouteservice";
@@ -82,7 +71,7 @@ async function request<T>(config: OrsConfig, path: string, init: { query?: Recor
       signal: AbortSignal.timeout(30_000),
     });
   } catch (e) {
-    throw new OrsError(`Could not reach OpenRouteService at ${baseUrl}: ${e instanceof Error ? e.message : e}`, 502);
+    throw new OrsError(`Could not reach OpenRouteService at ${baseUrl}: ${e instanceof Error ? e.message : String(e)}`, 502);
   }
   const text = await response.text();
   if (!response.ok) throw new OrsError(errorMessage(response.status, text, config), response.status);

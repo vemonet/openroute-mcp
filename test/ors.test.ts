@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { recordUsage, usageEvents, visitorId } from "../src/analytics";
 import { routeToGpx } from "../src/gpx";
 import { DEFAULT_API_URL, OrsError, directions, geocodeSearch, isochrones, orsConfigFromEnv, pois } from "../src/ors";
@@ -29,7 +29,14 @@ describe("directions", () => {
     expect(requests[0]!.url.href).toBe("https://ors.example.org/ors/v2/directions/foot-hiking/geojson");
     expect(requests[0]!.method).toBe("POST");
     expect(requests[0]!.headers.Authorization).toBe("secret");
-    expect(requests[0]!.body).toMatchObject({ coordinates: [[6.63141, 46.520381], [6.65, 46.53], [6.66, 46.535]], elevation: true });
+    expect(requests[0]!.body).toMatchObject({
+      coordinates: [
+        [6.63141, 46.520381],
+        [6.65, 46.53],
+        [6.66, 46.535],
+      ],
+      elevation: true,
+    });
     expect(route).toMatchObject({ kind: "route", distance: 2750.4, duration: 2410.2, ascent: 115, descent: 29.8, stop_indexes: [0, 2, 3] });
     expect(route.coordinates[0]).toEqual([6.63141, 46.520381, 495]);
     expect(route.steps).toHaveLength(3);
@@ -38,17 +45,26 @@ describe("directions", () => {
 
   it("does not send an Authorization header without a key", async () => {
     const { fetcher, requests } = stubFetch({ "/geojson": { body: directionsResponse } });
-    await directions({ apiUrl: "http://localhost:8080/ors", fetch: fetcher }, "driving-car", [[6.6, 46.5], [6.7, 46.6]]);
+    await directions({ apiUrl: "http://localhost:8080/ors", fetch: fetcher }, "driving-car", [
+      [6.6, 46.5],
+      [6.7, 46.6],
+    ]);
     expect(requests[0]!.headers.Authorization).toBeUndefined();
   });
 
   it("explains authentication and API errors", async () => {
     const denied = stubFetch({ "/geojson": { status: 403, body: { error: "Access to this API has been disallowed" } } });
-    await expect(directions({ apiUrl: DEFAULT_API_URL, fetch: denied.fetcher }, "driving-car", [[0, 0], [1, 1]])).rejects.toThrow(
-      /Access to this API has been disallowed.*set the OPENROUTESERVICE_API_KEY secret/,
-    );
+    await expect(
+      directions({ apiUrl: DEFAULT_API_URL, fetch: denied.fetcher }, "driving-car", [
+        [0, 0],
+        [1, 1],
+      ]),
+    ).rejects.toThrow(/Access to this API has been disallowed.*set the OPENROUTESERVICE_API_KEY secret/);
     const notFound = stubFetch({ "/geojson": { status: 404, body: { error: { code: 2010, message: "Could not find routable point" } } } });
-    const error = await directions({ apiUrl: DEFAULT_API_URL, apiKey: "k", fetch: notFound.fetcher }, "driving-car", [[0, 0], [1, 1]]).catch((e) => e);
+    const error = await directions({ apiUrl: DEFAULT_API_URL, apiKey: "k", fetch: notFound.fetcher }, "driving-car", [
+      [0, 0],
+      [1, 1],
+    ]).catch((e) => e);
     expect(error).toBeInstanceOf(OrsError);
     expect(error.message).toBe("OpenRouteService error 404: Could not find routable point");
   });
@@ -60,7 +76,15 @@ describe("other endpoints", () => {
     const results = await geocodeSearch({ apiUrl: DEFAULT_API_URL, apiKey: "secret", fetch: fetcher }, "Lausanne");
     expect(requests[0]!.url.searchParams.get("api_key")).toBe("secret");
     expect(requests[0]!.url.searchParams.get("text")).toBe("Lausanne");
-    expect(results[0]).toEqual({ rank: 1, name: "Lausanne", address: "Lausanne, VD, Switzerland", longitude: 6.632273, latitude: 46.519653, confidence: 1, layer: "locality" });
+    expect(results[0]).toEqual({
+      rank: 1,
+      name: "Lausanne",
+      address: "Lausanne, VD, Switzerland",
+      longitude: 6.632273,
+      latitude: 46.519653,
+      confidence: 1,
+      layer: "locality",
+    });
     expect(results[1]).toMatchObject({ rank: 2, name: "Unknown", address: "Rue A, Lausanne, Switzerland" });
   });
 
@@ -74,7 +98,14 @@ describe("other endpoints", () => {
 
   it("parses points of interest", async () => {
     const { fetcher, requests } = stubFetch({ "/pois": { body: poisResponse } });
-    const data = await pois({ apiUrl: DEFAULT_API_URL, fetch: fetcher }, [[6.6, 46.5], [6.7, 46.6]], ["Restaurant"]);
+    const data = await pois(
+      { apiUrl: DEFAULT_API_URL, fetch: fetcher },
+      [
+        [6.6, 46.5],
+        [6.7, 46.6],
+      ],
+      ["Restaurant"],
+    );
     expect(requests[0]!.body).toMatchObject({ request: "pois", filters: { name: ["Restaurant"] } });
     expect(data.pois).toEqual([{ name: "Chez Test", categories: ["restaurant"], longitude: 6.63, latitude: 46.52, tags: { website: "https://example.org" } }]);
   });
@@ -83,7 +114,11 @@ describe("other endpoints", () => {
 describe("helpers", () => {
   it("serializes a route to GPX", async () => {
     const { fetcher } = stubFetch({ "/geojson": { body: directionsResponse } });
-    const route = await directions({ apiUrl: DEFAULT_API_URL, fetch: fetcher }, "foot-hiking", [[6.63141, 46.520381], [6.65, 46.53], [6.66, 46.535]]);
+    const route = await directions({ apiUrl: DEFAULT_API_URL, fetch: fetcher }, "foot-hiking", [
+      [6.63141, 46.520381],
+      [6.65, 46.53],
+      [6.66, 46.535],
+    ]);
     const gpx = routeToGpx(route, "Tour <1> & more");
     expect(gpx).toContain("<name>Tour &lt;1&gt; &amp; more</name>");
     expect(gpx.match(/<trkpt /g)).toHaveLength(4);
@@ -112,7 +147,9 @@ describe("helpers", () => {
 describe("overpass", () => {
   it("defaults to the public instance, which needs no key", () => {
     expect(overpassConfigFromEnv({})).toEqual({ apiUrl: "https://overpass-api.de/api/interpreter" });
-    expect(overpassConfigFromEnv({ OVERPASS_API_URL: "https://overpass.example.org/KEY/api/interpreter" }).apiUrl).toBe("https://overpass.example.org/KEY/api/interpreter");
+    expect(overpassConfigFromEnv({ OVERPASS_API_URL: "https://overpass.example.org/KEY/api/interpreter" }).apiUrl).toBe(
+      "https://overpass.example.org/KEY/api/interpreter",
+    );
   });
 
   it("builds tag filters and rejects query injection", () => {

@@ -1,7 +1,6 @@
 import type { RouteData } from "./types";
 
-const escapeXml = (s: string) =>
-  s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c] as string);
+const escapeXml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c] as string);
 
 /** Serialize a route to a GPX 1.1 track, with stops as waypoints. */
 export function routeToGpx(route: RouteData, name = `${route.route_type} route`): string {
@@ -11,9 +10,7 @@ export function routeToGpx(route: RouteData, name = `${route.route_type} route`)
     return `  <wpt lat="${lat}" lon="${lon}"><name>${label}</name></wpt>`;
   });
   const trkpts = route.coordinates.map(([lon, lat, ele]) =>
-    ele === undefined
-      ? `      <trkpt lat="${lat}" lon="${lon}"/>`
-      : `      <trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`,
+    ele === undefined ? `      <trkpt lat="${lat}" lon="${lon}"/>` : `      <trkpt lat="${lat}" lon="${lon}"><ele>${ele}</ele></trkpt>`,
   );
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,

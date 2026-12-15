@@ -88,13 +88,13 @@ npx cf workers secrets update OPENROUTESERVICE_API_KEY --worker openroute --text
 
 ### ⚙️ Configuration
 
-| Binding | Kind | Default | Description |
-| --- | --- | --- | --- |
-| `OPENROUTESERVICE_API_KEY` | secret | none | API key sent to OpenRouteService. |
-| `OPENROUTESERVICE_API_URL` | variable | `https://api.heigit.org/openrouteservice` | Base URL of the OpenRouteService routing API, e.g. `https://ors.example.org/ors` for a [self-hosted instance](https://giscience.github.io/openrouteservice/run-instance/). |
-| `OVERPASS_API_URL` | variable | `https://overpass-api.de/api/interpreter` | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) interpreter used by the OpenStreetMap tools. The public instances need no key (fair use, about 10 000 queries per day). For a hosted instance with a key, put the key in the URL as the provider documents it. |
-| `MCP_ALLOWED_HOSTNAMES` | variable | none | Comma-separated custom domains the Worker is served from (e.g. `mcp.example.com`), if you do not use the `workers.dev` domain. |
-| `MCP_ALLOWED_ORIGINS` | variable | none | Comma-separated hostnames of browser-based MCP clients allowed to connect (e.g. `app.example.com`). Requests without an `Origin` header (desktop and server-side clients), from localhost and from the Worker's own domain are always accepted. |
+| Binding                    | Kind     | Default                                   | Description                                                                                                                                                                                                                                                                                                   |
+| -------------------------- | -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTESERVICE_API_KEY` | secret   | none                                      | API key sent to OpenRouteService.                                                                                                                                                                                                                                                                             |
+| `OPENROUTESERVICE_API_URL` | variable | `https://api.heigit.org/openrouteservice` | Base URL of the OpenRouteService routing API, e.g. `https://ors.example.org/ors` for a [self-hosted instance](https://giscience.github.io/openrouteservice/run-instance/).                                                                                                                                    |
+| `OVERPASS_API_URL`         | variable | `https://overpass-api.de/api/interpreter` | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances) interpreter used by the OpenStreetMap tools. The public instances need no key (fair use, about 10 000 queries per day). For a hosted instance with a key, put the key in the URL as the provider documents it. |
+| `MCP_ALLOWED_HOSTNAMES`    | variable | none                                      | Comma-separated custom domains the Worker is served from (e.g. `mcp.example.com`), if you do not use the `workers.dev` domain.                                                                                                                                                                                |
+| `MCP_ALLOWED_ORIGINS`      | variable | none                                      | Comma-separated hostnames of browser-based MCP clients allowed to connect (e.g. `app.example.com`). Requests without an `Origin` header (desktop and server-side clients), from localhost and from the Worker's own domain are always accepted.                                                               |
 
 Variables are defined in `cloudflare.config.ts`: edit them there, or set an environment variable of the same name when running `cf dev` or `cf deploy`:
 
@@ -152,7 +152,7 @@ Two prompts are also provided: `scenic_hiking_route` and `scenic_biking_route`.
 
 ## 🧭 Interactive map
 
-Every tool returns `structuredContent` that is rendered by the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: geocoding matches, places and trails are shown as markers and lines with a clickable result list.
+Every tool except the two geocoding ones returns `structuredContent` that is rendered by the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: points of interest, places and trails are shown as markers and lines with a clickable result list.
 
 For routes, the user can:
 

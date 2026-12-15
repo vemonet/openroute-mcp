@@ -18,8 +18,7 @@ export function cumulativeDistances(coordinates: LonLatEle[]): number[] {
   for (let i = 1; i < coordinates.length; i++) {
     const [lon1, lat1] = coordinates[i - 1]!;
     const [lon2, lat2] = coordinates[i]!;
-    const a =
-      Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+    const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
     out.push(out[i - 1]! + 2 * 6371000 * Math.asin(Math.sqrt(a)));
   }
   return out;
@@ -29,12 +28,7 @@ export function cumulativeDistances(coordinates: LonLatEle[]): number[] {
  * Draw the elevation profile in `container`. Calls `onHover` with the index of
  * the coordinate under the pointer, or null when the pointer leaves.
  */
-export function renderElevation(
-  container: HTMLElement,
-  coordinates: LonLatEle[],
-  distances: number[],
-  onHover: (index: number | null) => void,
-): void {
+export function renderElevation(container: HTMLElement, coordinates: LonLatEle[], distances: number[], onHover: (index: number | null) => void): void {
   container.replaceChildren();
   const total = distances.at(-1) ?? 0;
   if (coordinates.length < 2 || total === 0 || coordinates.some((c) => c[2] === undefined)) {

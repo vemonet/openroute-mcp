@@ -32,7 +32,13 @@ function fakeRoute(routeType: RouteType, stops: LonLat[]): RouteData {
     duration: distance / speed,
     ascent: 1480,
     descent: 975,
-    steps: stop_indexes.slice(0, -1).map((index, i) => ({ instruction: `Head towards stop ${i + 1} on Chemin des Crêtes`, name: "Chemin des Crêtes", distance: distance / stops.length, duration: 600, index })),
+    steps: stop_indexes.slice(0, -1).map((index, i) => ({
+      instruction: `Head towards stop ${i + 1} on Chemin des Crêtes`,
+      name: "Chemin des Crêtes",
+      distance: distance / stops.length,
+      duration: 600,
+      index,
+    })),
   };
 }
 
@@ -47,7 +53,11 @@ export const demoHost = {
 
 export function demoData(kind: string): MapData {
   if (kind === "reachable_area") {
-    const ring = (r: number): LonLat[] => Array.from({ length: 40 }, (_, i) => [6.63 + r * 1.4 * Math.cos(i / 6.2) * (1 + 0.2 * Math.sin(i)), 46.52 + r * Math.sin(i / 6.2) * (1 + 0.2 * Math.cos(i * 2))]);
+    const ring = (r: number): LonLat[] =>
+      Array.from({ length: 40 }, (_, i) => [
+        6.63 + r * 1.4 * Math.cos(i / 6.2) * (1 + 0.2 * Math.sin(i)),
+        46.52 + r * Math.sin(i / 6.2) * (1 + 0.2 * Math.cos(i * 2)),
+      ]);
     return {
       kind: "reachable_area",
       route_type: "cycling-regular",
@@ -58,7 +68,10 @@ export function demoData(kind: string): MapData {
   if (kind === "pois") {
     return {
       kind: "pois",
-      bbox: [[6.6, 46.5], [6.66, 46.54]],
+      bbox: [
+        [6.6, 46.5],
+        [6.66, 46.54],
+      ],
       pois: Array.from({ length: 12 }, (_, i) => ({
         name: `Café ${i + 1}`,
         categories: ["cafe"],
@@ -69,14 +82,23 @@ export function demoData(kind: string): MapData {
     };
   }
   if (kind === "features" || kind === "along") {
-    const route = fakeRoute("cycling-mountain", [[6.9116, 46.4342], [6.6314, 46.5204]]);
+    const route = fakeRoute("cycling-mountain", [
+      [6.9116, 46.4342],
+      [6.6314, 46.5204],
+    ]);
     return {
       kind: "features",
       title: kind === "along" ? "Within 300 m of the route" : "Waymarked hiking routes",
       ...(kind === "along" ? { route } : { around: { center: [6.78, 46.48], radius: 6000 } }),
       features:
         kind === "along"
-          ? [10, 30, 50, 70].map((i, n) => ({ name: n % 2 ? "Fontaine du Village" : "Drinking water", category: "drinking water", point: [route.coordinates[i]![0] + 0.002, route.coordinates[i]![1] + 0.001] as LonLat, tags: { ele: "612", access: "yes" }, url: "https://www.openstreetmap.org/node/1" }))
+          ? [10, 30, 50, 70].map((i, n) => ({
+              name: n % 2 ? "Fontaine du Village" : "Drinking water",
+              category: "drinking water",
+              point: [route.coordinates[i]![0] + 0.002, route.coordinates[i]![1] + 0.001] as LonLat,
+              tags: { ele: "612", access: "yes" },
+              url: "https://www.openstreetmap.org/node/1",
+            }))
           : ["Via Francigena", "Chemin du Vignoble", "Tour du Léman"].map((name, n) => ({
               name,
               category: ["international", "regional", "local"][n] + " hiking route",
@@ -86,5 +108,9 @@ export function demoData(kind: string): MapData {
             })),
     };
   }
-  return fakeRoute("foot-hiking", [[6.9116, 46.4342], [6.8424, 46.4626], [6.6314, 46.5204]]);
+  return fakeRoute("foot-hiking", [
+    [6.9116, 46.4342],
+    [6.8424, 46.4626],
+    [6.6314, 46.5204],
+  ]);
 }

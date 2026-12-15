@@ -28,11 +28,7 @@ export interface KnownTrail {
 export function geometryLines(geometry: { type: string; coordinates: unknown } | undefined, max = 200): LonLat[][] {
   if (!geometry) return [];
   const lines =
-    geometry.type === "LineString"
-      ? [geometry.coordinates as number[][]]
-      : geometry.type === "MultiLineString"
-        ? (geometry.coordinates as number[][][])
-        : [];
+    geometry.type === "LineString" ? [geometry.coordinates as number[][]] : geometry.type === "MultiLineString" ? (geometry.coordinates as number[][][]) : [];
   return lines.map((line) => {
     const stride = Math.max(1, Math.ceil(line.length / max));
     const kept = line.filter((_, i) => i % stride === 0 || i === line.length - 1);

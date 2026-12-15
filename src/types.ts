@@ -99,7 +99,6 @@ export interface PoisData {
   pois: Poi[];
 }
 
-
 /** Anything that can be drawn on the map: a point, lines, or both. */
 export interface MapFeature {
   name: string;

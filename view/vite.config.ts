@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig } from "vite-plus";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
 // Builds the MCP Apps map view into a single self-contained view/dist/map.html

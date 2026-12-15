@@ -46,17 +46,14 @@ export type OsmRouteKind = keyof typeof OSM_ROUTE_KINDS;
 export const OSM_ROUTE_KIND_NAMES = Object.keys(OSM_ROUTE_KINDS) as [OsmRouteKind, ...OsmRouteKind[]];
 
 /** Where to search: a bounding box, a circle, or a corridor along a line. */
-export type Area =
-  | { bbox: [LonLat, LonLat] }
-  | { center: LonLat; radius: number }
-  | { path: LonLat[]; radius: number };
+export type Area = { bbox: [LonLat, LonLat] } | { center: LonLat; radius: number } | { path: LonLat[]; radius: number };
 
 /**
  * Turn a tag filter into Overpass QL: `key`, `key=value` or `key=value1|value2`.
  * Rejects anything that could escape the filter.
  */
 export function tagFilter(tag: string): string {
-  const match = /^([A-Za-z0-9_:.-]+)(?:=([^"\\\[\];\n]+))?$/.exec(tag.trim());
+  const match = /^([A-Za-z0-9_:.-]+)(?:=([^"\\[\];\n]+))?$/.exec(tag.trim());
   if (!match) throw new Error(`Invalid tag filter "${tag}": use "key", "key=value" or "key=value1|value2"`);
   const [, key, value] = match;
   if (value === undefined) return `["${key}"]`;
@@ -114,13 +111,20 @@ async function query(config: OverpassConfig, ql: string): Promise<OverpassElemen
       signal: AbortSignal.timeout(30_000),
     });
   } catch (e) {
-    throw new Error(`Could not reach the Overpass API at ${config.apiUrl}: ${e instanceof Error ? e.message : e}`);
+    throw new Error(`Could not reach the Overpass API at ${config.apiUrl}: ${e instanceof Error ? e.message : String(e)}`);
   }
   const text = await response.text();
   if (response.status === 429 || response.status === 504) {
     throw new Error(`The Overpass API is busy or rate limiting (${response.status}), try again in a moment or search a smaller area`);
   }
-  if (!response.ok) throw new Error(`Overpass API error ${response.status}: ${text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300)}`);
+  if (!response.ok)
+    throw new Error(
+      `Overpass API error ${response.status}: ${text
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 300)}`,
+    );
   let data: { elements?: OverpassElement[]; remark?: string };
   try {
     data = JSON.parse(text);
@@ -136,8 +140,24 @@ async function query(config: OverpassConfig, ql: string): Promise<OverpassElemen
 const KIND_KEYS = ["amenity", "tourism", "shop", "natural", "leisure", "railway", "aerialway", "highway", "waterway", "man_made", "historic"];
 // Tags worth showing to the user and the model
 const DETAIL_KEYS = [
-  "ele", "description", "opening_hours", "website", "phone", "access", "fee", "capacity", "cuisine", "operator",
-  "drinking_water", "wheelchair", "seasonal", "shelter_type", "reservation", "addr:street", "addr:housenumber", "addr:city",
+  "ele",
+  "description",
+  "opening_hours",
+  "website",
+  "phone",
+  "access",
+  "fee",
+  "capacity",
+  "cuisine",
+  "operator",
+  "drinking_water",
+  "wheelchair",
+  "seasonal",
+  "shelter_type",
+  "reservation",
+  "addr:street",
+  "addr:housenumber",
+  "addr:city",
 ];
 
 const osmUrl = (element: OverpassElement) => `https://www.openstreetmap.org/${element.type}/${element.id}`;
@@ -197,10 +217,21 @@ export async function searchRoutes(config: OverpassConfig, area: Area, kind: Osm
     const tags = element.tags ?? {};
     const ways = (element.members ?? [])
       .filter((m) => m.type === "way" && m.geometry)
-      .map((m) => m.geometry!.filter((p): p is { lat: number; lon: number } => !!p).map((p) => [Math.round(p.lon * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5] as LonLat))
+      .map((m) =>
+        m.geometry!.filter((p): p is { lat: number; lon: number } => !!p).map((p) => [Math.round(p.lon * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5] as LonLat),
+      )
       .filter((line) => line.length > 1);
     const perWay = Math.max(2, Math.floor(budget / Math.max(1, ways.length)));
-    const network = { iwn: "international", nwn: "national", rwn: "regional", lwn: "local", icn: "international", ncn: "national", rcn: "regional", lcn: "local" }[tags.network ?? ""];
+    const network = {
+      iwn: "international",
+      nwn: "national",
+      rwn: "regional",
+      lwn: "local",
+      icn: "international",
+      ncn: "national",
+      rcn: "regional",
+      lcn: "local",
+    }[tags.network ?? ""];
     return {
       name: tags.name ?? tags.ref ?? `Route ${element.id}`,
       category: [network, tags.route === "mtb" ? "mountain bike route" : `${tags.route} route`].filter(Boolean).join(" "),

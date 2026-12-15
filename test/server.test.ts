@@ -1,14 +1,15 @@
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vite-plus/test";
+import { withUserKey } from "../src/ors";
 import { createServer } from "../src/server";
 import { MAP_RESOURCE_URI } from "../src/types";
 import { directionsResponse, geocodeResponse, overpassPlaces, overpassRoutes, stubFetch, weatherLocation } from "./fixtures";
 
-async function connect(routes: Parameters<typeof stubFetch>[0]) {
+async function connect(routes: Parameters<typeof stubFetch>[0], key?: string) {
   const stub = stubFetch(routes);
   const server = createServer({
-    ors: { apiUrl: "https://ors.test", apiKey: "k", fetch: stub.fetcher },
+    ors: withUserKey({ apiUrl: "https://ors.test", apiKey: "k", fetch: stub.fetcher }, key),
     overpass: { apiUrl: "https://overpass.test/api/interpreter", fetch: stub.fetcher },
     mapHtml: "<html>map</html>",
   });
@@ -51,6 +52,15 @@ describe("MCP server", () => {
     expect(atob(client.getServerVersion()!.icons![0]!.src.split(",")[1]!)).toContain("<svg");
     const { prompts } = await client.listPrompts();
     expect(prompts).toHaveLength(2);
+  });
+
+  it("ignores legacy key arguments and explains how to use a personal quota", async () => {
+    const { client, requests } = await connect({ "/pelias/v1/search": { status: 429, body: { error: "Rate limit exceeded" } } });
+    const { tools } = await client.listTools();
+    for (const tool of tools) expect(tool.inputSchema.properties).not.toHaveProperty("api_key");
+    const result = await client.callTool({ name: "search_location_coordinates", arguments: { location: "Lausanne", api_key: "client-key" } });
+    expect(requests[0]!.url.searchParams.get("api_key")).toBe("k");
+    expect(textOf(result)).toContain("X-OpenRouteService-Key HTTP header");
   });
 
   it("serves the map view with its CSP", async () => {
@@ -283,30 +293,20 @@ describe("MCP server", () => {
     expect(requests.map((r) => r.url.hostname)).toEqual(["overpass.test"]);
   });
 
-  it("uses the API key given as tool argument instead of the shared key, without leaking it", async () => {
-    const { client, requests } = await connect({ "/geojson": { body: directionsResponse }, "/pelias/v1/search": { body: geocodeResponse } });
+  it("uses the header key without leaking it", async () => {
+    const { client, requests } = await connect({ "/geojson": { body: directionsResponse } }, " user-key-42 ");
     const args = { route_type: "foot-hiking", from_coordinates: [6.63141, 46.520381], to_coordinates: [6.66, 46.535] };
-    const personal = await client.callTool({ name: "create_route_from_to", arguments: { ...args, api_key: " user-key-42 " } });
-    await client.callTool({ name: "create_route_from_to", arguments: args });
-    await client.callTool({ name: "search_location_coordinates", arguments: { location: "Lausanne", api_key: "user-key-42" } });
-    expect(requests.map((r) => r.headers.Authorization ?? r.url.searchParams.get("api_key"))).toEqual(["user-key-42", "k", "user-key-42"]);
+    const personal = await client.callTool({ name: "create_route_from_to", arguments: args });
+    expect(requests[0]!.headers.Authorization).toBe("user-key-42");
     expect(JSON.stringify(personal)).not.toContain("user-key-42");
   });
 
-  it("explains rejected personal keys and exhausted shared quota", async () => {
-    const denied = await connect({ "/geojson": { status: 403, body: { error: "Access to this API has been disallowed" } } });
+  it("explains rejected header keys", async () => {
+    const denied = await connect({ "/geojson": { status: 403, body: { error: "Access to this API has been disallowed" } } }, "wrong-key");
     const args = { route_type: "foot-hiking", from_coordinates: [6.63141, 46.520381], to_coordinates: [6.66, 46.535] };
-    const rejected = await denied.client.callTool({ name: "create_route_from_to", arguments: { ...args, api_key: "wrong-key" } });
+    const rejected = await denied.client.callTool({ name: "create_route_from_to", arguments: args });
     expect(textOf(rejected)).toContain("the API key provided by the client was rejected");
     expect(textOf(rejected)).not.toContain("wrong-key");
-    const invalid = await denied.client.callTool({ name: "create_route_from_to", arguments: { ...args, api_key: "two words" } });
-    expect(textOf(invalid)).toContain("not valid");
-    expect(denied.requests).toHaveLength(1);
-
-    const limited = await connect({ "/geojson": { status: 429, body: { error: "Rate limit exceeded" } } });
-    const shared = await limited.client.callTool({ name: "create_route_from_to", arguments: args });
-    expect(textOf(shared)).toContain("provide it with the api_key argument or the X-OpenRouteService-Key HTTP header");
-    const own = await limited.client.callTool({ name: "create_route_from_to", arguments: { ...args, api_key: "user-key-42" } });
-    expect(textOf(own)).toBe("OpenRouteService quota exceeded (429): Rate limit exceeded.");
+    expect(() => withUserKey({ apiUrl: "https://ors.test" }, "two words")).toThrow("not valid");
   });
 });

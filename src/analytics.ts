@@ -12,8 +12,8 @@ export interface UsageEvent {
   method: string;
   /** Tool name for tools/call */
   tool: string;
-  /** Whether the caller brought their own OpenRouteService key: "shared", "header" or "argument" */
-  key: "shared" | "header" | "argument";
+  /** Whether the caller brought their own OpenRouteService key: "shared" or "header" */
+  key: "shared" | "header";
 }
 
 /** Pseudonymous visitor ID: HMAC-SHA256(salt, "YYYY-MM|ip"), truncated to 64 bits. */
@@ -30,14 +30,14 @@ export function usageEvents(body: unknown, hasKeyHeader: boolean): UsageEvent[] 
   const messages = Array.isArray(body) ? body : [body];
   return messages.flatMap((message): UsageEvent[] => {
     if (typeof message !== "object" || message === null) return [];
-    const { method, id, params } = message as { method?: unknown; id?: unknown; params?: { name?: unknown; arguments?: { api_key?: unknown } } };
+    const { method, id, params } = message as { method?: unknown; id?: unknown; params?: { name?: unknown } };
     if (typeof method !== "string" || id === undefined) return [];
     const isCall = method === "tools/call";
     return [
       {
         method: method.slice(0, 64),
         tool: isCall && typeof params?.name === "string" ? params.name.slice(0, 64) : "",
-        key: isCall && typeof params?.arguments?.api_key === "string" && params.arguments.api_key ? "argument" : hasKeyHeader ? "header" : "shared",
+        key: hasKeyHeader ? "header" : "shared",
       },
     ];
   });

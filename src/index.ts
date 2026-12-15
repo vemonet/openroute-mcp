@@ -39,7 +39,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/mcp") {
       // Count usage in the background. The salt of visitor IDs is the API key secret: nothing else to configure.
-      ctx.waitUntil(recordUsage(request.clone(), env.USAGE, `openroute-mcp:${env.OPENROUTESERVICE_API_KEY}`, API_KEY_HEADER));
+      if (request.headers.get("DNT") !== "1") {
+        ctx.waitUntil(recordUsage(request.clone(), env.USAGE, `openroute-mcp:${env.OPENROUTESERVICE_API_KEY}`, API_KEY_HEADER));
+      }
       return handler(request, env, ctx);
     }
     if (url.pathname === "/") {

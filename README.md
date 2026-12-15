@@ -55,25 +55,21 @@ url = "https://openroute.vemonet.workers.dev/mcp"
 
 ### 🔑 Use your own OpenRouteService API key
 
-The server uses a shared API key by default, with limited quotas. To use your own quota, get a free key at [account.heigit.org/manage/key](https://account.heigit.org/manage/key) and provide it in one of two ways:
+The server uses a shared API key by default, with limited quotas. To use your own quota, get a free key at [account.heigit.org/manage/key](https://account.heigit.org/manage/key) and configure your client to send it in the `X-OpenRouteService-Key` HTTP header.
 
-1. **HTTP header** (recommended): configure your MCP client to send `X-OpenRouteService-Key` with every request. The key never reaches the model.
+Keep keys out of chat and tool arguments. The header overrides the shared key for that request.
 
-   ```json
-   {
-     "servers": {
-       "openroute-mcp": {
-         "type": "http",
-         "url": "https://openroute.vemonet.workers.dev/mcp",
-         "headers": { "X-OpenRouteService-Key": "YOUR_API_KEY" }
-       }
-     }
-   }
-   ```
-
-2. **Tool argument**: give your key to the agent in the conversation, it passes it as the `api_key` argument of the tools. This works in any client, but the key then goes through the model provider and stays in the conversation history, so only use it for a key you are fine rotating.
-
-A key given as tool argument takes precedence over the header, which takes precedence over the shared key. The key is only forwarded to OpenRouteService over HTTPS: the server does not store, log or return it.
+```json
+{
+  "servers": {
+    "openroute-mcp": {
+      "type": "http",
+      "url": "https://openroute.vemonet.workers.dev/mcp",
+      "headers": { "X-OpenRouteService-Key": "YOUR_API_KEY" }
+    }
+  }
+}
+```
 
 ## ️ Available tools
 
@@ -139,7 +135,7 @@ The view is a single self-contained HTML file. It only loads map tiles, from `ti
 
 ## 📊 Usage statistics and privacy
 
-To know how many people use the server and how much, each MCP request is counted in [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/) (included in the free plan). A data point holds only:
+To know how many people use the server and how much, each request to `/mcp` without a `DNT: 1` header is counted in [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/) (included in the free plan). A data point holds only:
 
 - a **visitor ID**: a truncated keyed hash of the client IP address (as provided by Cloudflare), which changes every month
 - the MCP method and tool name

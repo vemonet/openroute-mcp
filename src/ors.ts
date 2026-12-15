@@ -99,9 +99,7 @@ function errorMessage(status: number, text: string, config: OrsConfig): string {
     return `OpenRouteService refused the request (${status}): ${detail} (${hint})`;
   }
   if (status === 429) {
-    const hint = config.userKey
-      ? ""
-      : ` The shared API key of this server ran out of quota. The user can get a free key at https://account.heigit.org/manage/key and provide it with the api_key argument or the ${API_KEY_HEADER} HTTP header.`;
+    const hint = config.userKey ? "" : ` Try again later or configure your MCP client to send a personal key in the ${API_KEY_HEADER} HTTP header.`;
     return `OpenRouteService quota exceeded (429): ${detail}.${hint}`;
   }
   return `OpenRouteService error ${status}: ${detail}`;

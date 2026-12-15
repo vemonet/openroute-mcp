@@ -176,7 +176,7 @@ describe("usage statistics", () => {
     expect(usageEvents(call, true)[0]!.key).toBe("header");
     const own = { ...call, params: { ...call.params, arguments: { api_key: "user-key-42" } } };
     expect(usageEvents([own, { jsonrpc: "2.0", method: "notifications/initialized" }, { jsonrpc: "2.0", id: 2, method: "tools/list" }], true)).toEqual([
-      { method: "tools/call", tool: "create_route_from_to", key: "argument" },
+      { method: "tools/call", tool: "create_route_from_to", key: "header" },
       { method: "tools/list", tool: "", key: "header" },
     ]);
     expect(usageEvents("garbage", false)).toEqual([]);

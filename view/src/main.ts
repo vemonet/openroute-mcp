@@ -99,8 +99,6 @@ interface Host {
   toggleFullscreen?(): Promise<void>;
 }
 let host: Host | undefined;
-/** Personal API key the tool was called with, reused when the route is edited. Kept in memory only. */
-let userApiKey: string | undefined;
 
 // --- Map
 
@@ -591,7 +589,6 @@ function connectToHost() {
 
   app.ontoolinput = ({ arguments: args }) => {
     setStatus("Loading…");
-    userApiKey = typeof args?.api_key === "string" && args.api_key ? args.api_key : undefined;
     const from = args?.from_coordinates;
     const to = args?.to_coordinates;
     if (isLonLat(from) && isLonLat(to)) {
@@ -620,7 +617,6 @@ function connectToHost() {
           from_coordinates: stops[0],
           to_coordinates: stops.at(-1),
           waypoints: stops.slice(1, -1),
-          ...(userApiKey ? { api_key: userApiKey } : {}),
         },
       });
       const data = result.structuredContent;

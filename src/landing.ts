@@ -155,7 +155,7 @@ export function landingPage(origin: string, version: string): string {
 <ul class="notes">
 <li>${icon("warning")}<div>Routes are informative only: always check them against official maps and current conditions.</div></li>
 <li>${icon("key")}<div>The server uses a shared OpenRouteService key with limited quotas. Send your own in the <code>${API_KEY_HEADER}</code> header to use your quota.</div></li>
-<li>${icon("shield")}<div>Requests are counted anonymously (tool name and a monthly rotating visitor ID). No IP address, coordinates, search text or API key is stored.</div></li>
+<li>${icon("shield")}<div>Usage statistics include a monthly rotating visitor ID. Send <code>DNT: 1</code> to opt out. No IP address, coordinates, search text or API key is stored.</div></li>
 <li>${icon("globe")}<div>Your searches are sent to <a href="https://heigit.org/smart-mobility/#openrouteservice">OpenRouteService</a>, the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>, <a href="https://open-meteo.com">Open-Meteo</a> and, in Switzerland, the <a href="https://api3.geo.admin.ch">Swiss geo API</a> to compute the results.</div></li>
 </ul>
 

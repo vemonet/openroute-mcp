@@ -4,7 +4,7 @@ import { z } from "zod";
 import { formatDistance, formatDuration } from "./format";
 import iconSvg from "./icon.svg?raw";
 import { routeToGpx } from "./gpx";
-import { type OrsConfig, directions, geocodeReverse, geocodeSearch, isochrones, pois, withUserKey } from "./ors";
+import { type OrsConfig, directions, geocodeReverse, geocodeSearch, isochrones, pois } from "./ors";
 import {
   type Area,
   FEATURE_PRESETS,
@@ -36,13 +36,6 @@ const MAP_UI_META = { ui: { csp: { resourceDomains: TILE_DOMAINS }, prefersBorde
 
 const routeTypeSchema = z.enum(ROUTE_TYPES).describe('Type of route, e.g. "driving-car", "cycling-mountain", "cycling-regular", "foot-hiking"');
 const lonLatSchema = z.array(z.number()).length(2);
-const apiKeySchema = z
-  .string()
-  .max(256)
-  .optional()
-  .describe(
-    "Optional personal OpenRouteService API key, to use the user's own quota instead of the shared one. Only set it when the user gave you their key, never guess one, and never repeat it in your answers.",
-  );
 // Every tool only reads public data from external services. Hints are all explicit, some clients require it.
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
@@ -158,11 +151,11 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
     {
       title: "Search location coordinates",
       description: "Search for possible coordinates of a location (address or place name). Returns the best matches with coordinates, address and metadata.",
-      inputSchema: z.object({ location: z.string().min(1).describe("Location string (address or place name)"), api_key: apiKeySchema }),
+      inputSchema: z.object({ location: z.string().min(1).describe("Location string (address or place name)") }),
       annotations: READ_ONLY,
     },
-    async ({ location, api_key }) => {
-      const results = await geocodeSearch(withUserKey(ors, api_key), location);
+    async ({ location }) => {
+      const results = await geocodeSearch(ors, location);
       if (!results.length) throw new Error(`Could not geocode location: ${location}`);
       return { content: [text(JSON.stringify(results))], structuredContent: { results } };
     },
@@ -176,12 +169,11 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
       inputSchema: z.object({
         lon: z.number().min(-180).max(180).describe("Longitude of the location"),
         lat: z.number().min(-90).max(90).describe("Latitude of the location"),
-        api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
     },
-    async ({ lon, lat, api_key }) => {
-      const results = await geocodeReverse(withUserKey(ors, api_key), lon, lat);
+    async ({ lon, lat }) => {
+      const results = await geocodeReverse(ors, lon, lat);
       if (!results.length) throw new Error(`Could not reverse geocode location: [${lon}, ${lat}]`);
       return { content: [text(JSON.stringify(results))], structuredContent: { results } };
     },
@@ -232,18 +224,17 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
           .boolean()
           .optional()
           .describe("Also return the full GPX file of the route. Only set it when the user asks for the GPX content and cannot use the map, it is large."),
-        api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
       _meta: mapToolMeta,
     },
-    async ({ route_type, from_coordinates, to_coordinates, waypoints, include_gpx, api_key }) => {
+    async ({ route_type, from_coordinates, to_coordinates, waypoints, include_gpx }) => {
       const stops = [
         toLonLat(from_coordinates, "from_coordinates"),
         ...(waypoints ?? []).map((w, i) => toLonLat(w, `waypoint ${i + 1}`)),
         toLonLat(to_coordinates, "to_coordinates"),
       ];
-      const route = await directions(withUserKey(ors, api_key), route_type, stops);
+      const route = await directions(ors, route_type, stops);
       return {
         content: [
           text(describeRoute(route)),
@@ -273,14 +264,13 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
           .max(10)
           .default([600])
           .describe("Range values, in seconds for time and metres for distance. Several values give nested areas, e.g. [600, 1200]"),
-        api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
       _meta: mapToolMeta,
     },
-    async ({ coordinates_list, route_type, range_type, area_range, api_key }) => {
+    async ({ coordinates_list, route_type, range_type, area_range }) => {
       const locations = coordinates_list.map((c, i) => toLonLat(c, `coordinates ${i + 1}`));
-      const data = await isochrones(withUserKey(ors, api_key), route_type, locations, range_type, area_range);
+      const data = await isochrones(ors, route_type, locations, range_type, area_range);
       if (!data.areas.length) throw new Error("No reachable area found for these coordinates");
       const lines = data.areas.map((a) => {
         const lons = a.polygon[0]!.map((p) => p[0]);
@@ -307,14 +297,13 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
       inputSchema: z.object({
         bounding_box_coordinates: z.array(lonLatSchema).length(2).describe("Coordinates defining a bounding box as [[min_lon, min_lat], [max_lon, max_lat]]"),
         filters_name: z.array(z.string()).optional().describe('Optional explicitly mentioned list of names to filter POIs, e.g. ["Gas station", "Restaurant"]'),
-        api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
       _meta: mapToolMeta,
     },
-    async ({ bounding_box_coordinates, filters_name, api_key }) => {
+    async ({ bounding_box_coordinates, filters_name }) => {
       const bbox = bounding_box_coordinates.map((c, i) => toLonLat(c, `bounding box corner ${i + 1}`)) as [LonLat, LonLat];
-      const data = await pois(withUserKey(ors, api_key), bbox, filters_name);
+      const data = await pois(ors, bbox, filters_name);
       return {
         content: [text(data.pois.length ? JSON.stringify(data.pois) : "No points of interest found in this area")],
         structuredContent: { ...data },
@@ -414,7 +403,6 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
         waypoints: z.array(lonLatSchema).max(48).optional().describe("Optional list of waypoints to go through, in order, as [[lon, lat], ...]"),
         ...featureFilters,
         distance: z.number().positive().max(5000).default(300).describe("Maximum distance from the route in metres"),
-        api_key: apiKeySchema,
       }),
       annotations: READ_ONLY,
       _meta: mapToolMeta,
@@ -426,7 +414,7 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
         ...(args.waypoints ?? []).map((w, i) => toLonLat(w, `waypoint ${i + 1}`)),
         toLonLat(args.to_coordinates, "to_coordinates"),
       ];
-      const route = await directions(withUserKey(ors, args.api_key), args.route_type, stops);
+      const route = await directions(ors, args.route_type, stops);
       // A corridor around about 100 points of the route is precise enough
       const stride = Math.max(1, Math.ceil(route.coordinates.length / 100));
       const path = route.coordinates.filter((_, i) => i % stride === 0 || i === route.coordinates.length - 1).map(([lon, lat]) => [lon, lat] as LonLat);

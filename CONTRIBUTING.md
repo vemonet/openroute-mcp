@@ -93,8 +93,9 @@ The entry in the [official MCP registry](https://registry.modelcontextprotocol.i
 # Once: key pair, kept out of the repository (needs OpenSSL 3 or later, not the LibreSSL of macOS)
 mkdir -p ~/.config/mcp-registry
 openssl genpkey -algorithm Ed25519 -out ~/.config/mcp-registry/openroute.pem
-# Deploy with the public key
-MCP_REGISTRY_AUTH="v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -pubout -outform DER | tail -c 32 | base64)" npm run deploy
+# Once: public key in a local file, not committed, that every deploy picks up
+echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -pubout -outform DER | tail -c 32 | base64)" > .mcpregistry_auth
+npm run deploy
 # Log in with the private key, then publish
 MCP_PRIVATE_KEY="$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" mcp-publisher login http --domain openroute.vemonet.workers.dev
 mcp-publisher publish
@@ -102,4 +103,4 @@ mcp-publisher publish
 
 The registry refuses a version that is already published.
 
-`MCP_REGISTRY_AUTH` has to be set on every deploy, otherwise the proof is removed and the next login fails.
+Without the `.mcpregistry_auth` file, e.g. on another machine, the deploy removes the proof and the next login fails.

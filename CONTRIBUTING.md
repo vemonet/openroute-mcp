@@ -1,39 +1,21 @@
 # 🧑‍💻 Development
 
-[![PyPI - Version](https://img.shields.io/pypi/v/openroute-mcp.svg?logo=pypi&label=PyPI&logoColor=silver)](https://pypi.org/project/openroute-mcp/)
-[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/openroute-mcp.svg?logo=python&label=Python&logoColor=silver)](https://pypi.org/project/openroute-mcp/)
-[![Tests](https://github.com/vemonet/openroute-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/vemonet/openroute-mcp/actions/workflows/test.yml)
-
-</div>
-
-This section is for if you want to run the package and reusable components in development, and get involved by making a code contribution.
-
-> Requirements: [`uv`](https://docs.astral.sh/uv/getting-started/installation/) to easily handle scripts and virtual environments
+Requirements: Node.js 22.23 or later. The project uses the Cloudflare [`cf` CLI](https://www.npmjs.com/package/cf) with Vite.
 
 ## 📥️ Setup
 
-Clone the repository:
-
-```bash
+```sh
 git clone https://github.com/vemonet/openroute-mcp
 cd openroute-mcp
+npm install
+cp .dev.vars.example .dev.vars
 ```
 
-Install pre-commit hooks:
-
-```sh
-uv run pre-commit install
-```
-
-**Login to [openrouteservice.org](https://openrouteservice.org/)** with GitHub, get an API key, and create a `.env` file:
-
-```sh
-echo "OPENROUTESERVICE_API_KEY=YOUR_API_KEY" > .env
-```
+Login to [openrouteservice.org](https://openrouteservice.org/) with GitHub, get an API key, and put it in `.dev.vars`.
 
 > [!IMPORTANT]
 >
-> Quotas for OpenRouteService API:
+> Quotas for the free OpenRouteService API:
 >
 > | API endpoint | Quota per minute | Quota per day |
 > | ------------ | ---------------- | ------------- |
@@ -42,109 +24,57 @@ echo "OPENROUTESERVICE_API_KEY=YOUR_API_KEY" > .env
 
 ## ⚡️ Run the server
 
-You can run the server using **streamable HTTP** transport in development:
+```sh
+npm run dev
+```
+
+The MCP endpoint is served on http://localhost:5173/mcp, try it with the MCP inspector:
 
 ```sh
-uv run --env-file .env openroute-mcp --http
+npx @modelcontextprotocol/inspector
 ```
 
-Or with **STDIO** transport:
+To try the map view in a real MCP Apps host, use the [`basic-host`](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host) example with `SERVERS='["http://localhost:5173/mcp"]'`.
+
+## 🗺️ Work on the map view
+
+The view lives in `view/`, and is built by Vite into a single `view/dist/map.html` file that the Worker serves as an MCP Apps resource. `cf dev`, `cf build` and `cf deploy` build it automatically (see the plugin in `vite.config.ts`).
+
+To iterate on it in a browser with hot reload and sample data, without an MCP host:
 
 ```sh
-uv run --env-file .env openroute-mcp
+npm run dev:view
 ```
 
-🫆 Start the **MCP inspector**:
+Then open http://localhost:5173/map.html (also `?demo=reachable_area`, `?demo=pois`, `?demo=features` and `?demo=along`).
+
+## ✅ Checks
 
 ```sh
-uv run --env-file .env mcp dev src/openroute_mcp/server.py
+npm run check
 ```
 
-**🔌 Connect a client** to the MCP server (cf. `README.md` for more details), the VSCode `mcp.json` should look like below, you will need to change the `cwd` field to provide the path to this repository on your machine:
+Runs type checking, linting, tests and a dry-run deploy. Tests use canned OpenRouteService responses, they do not consume API quota.
 
-```json
-{
-   "servers": {
-      "openroute-mcp": {
-         "type": "stdio",
-         "cwd": "~/dev/openroute-mcp",
-         "env": {
-            "OPENROUTESERVICE_API_KEY": "YOUR_API_KEY"
-         },
-         "command": "uv",
-         "args": [
-            "run",
-            "openroute-mcp"
-         ]
-      },
-      "openroute-mcp-http": {
-         "url": "http://localhost:8888/mcp",
-         "type": "http"
-      },
-   }
-}
-```
+## 📂 Structure
 
-## ✅ Run tests
+| Path | Content |
+| --- | --- |
+| `cloudflare.config.ts` | Worker name, compatibility settings, secrets and variables |
+| `src/index.ts` | Worker entry point, stateless MCP handler from the Cloudflare `agents` library |
+| `src/server.ts` | MCP server: tools, prompts and the map resource |
+| `src/ors.ts` | OpenRouteService API client |
+| `src/analytics.ts`, `stats.sql` | Anonymous usage statistics with Analytics Engine |
+| `src/overpass.ts` | OpenStreetMap queries through the Overpass API |
+| `src/swiss.ts` | Known trails from the Swiss geo API |
+| `src/types.ts`, `src/format.ts`, `src/gpx.ts` | Code shared by the Worker and the view |
+| `view/` | Interactive map view (MCP App) |
+| `test/` | Tests |
 
-```bash
-uv run --env-file .env pytest
-```
+## 🏷️ Release
 
-To display all logs when debugging:
-
-```bash
-uv run --env-file .env pytest -s
-```
-
-## 🧹 Format code
-
-```bash
-uvx ruff format
-uvx ruff check --fix
-```
-
-## ♻️ Reset the environment
-
-Upgrade `uv`:
+Update the version in `package.json` and `src/server.ts`, then:
 
 ```sh
-uv self update
+npm run deploy
 ```
-
-Clean `uv` cache:
-
-```sh
-uv cache clean
-```
-
-## 🏷️ Release process
-
-> [!IMPORTANT]
->
-> Get a PyPI API token at [pypi.org/manage/account](https://pypi.org/manage/account).
-
-Run the release script providing the version bump: `fix`, `minor`, or `major`
-
-```sh
-.github/release.sh fix
-```
-
-### 🗞️ Update the MCP Registry entry
-
-Setup [MCP publisher](https://github.com/modelcontextprotocol/registry/blob/main/docs/guides/publishing/publish-server.md):
-
-```sh
-brew install mcp-publisher
-mcp-publisher login github
-```
-
-Update the 2 versions fields in the `server.json` file, then update MCP registry entry:
-
-```sh
-mcp-publisher publish
-```
-
-> [!NOTE]
->
-> [Registry API docs](https://registry.modelcontextprotocol.io/docs)

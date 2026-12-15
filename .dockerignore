@@ -1,7 +1,0 @@
-.env
-.venv
-data/
-__pycache__/
-.*_cache
-dist/
-.DS_Store

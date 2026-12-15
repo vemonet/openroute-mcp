@@ -1,0 +1,19 @@
+{
+  // Worker code. The map view has its own config in view/tsconfig.json (DOM types).
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  // Worker types are generated in .cloudflare/types by `cf workers types`
+  "include": ["src", "test", "cloudflare.config.ts", ".cloudflare/types"]
+}

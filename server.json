@@ -1,31 +1,16 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.vemonet/openroute-mcp",
-  "description": "Plan routes using the OpenRouteService API, such as for hiking, mountain biking, or driving.",
+  "description": "Plan routes with OpenRouteService and OpenStreetMap, shown on an interactive map, for hiking, biking or driving.",
   "repository": {
-      "url": "https://github.com/vemonet/openroute-mcp",
+    "url": "https://github.com/vemonet/openroute-mcp",
     "source": "github"
   },
-  "version": "0.0.4",
-  "packages": [
+  "version": "1.0.0",
+  "remotes": [
     {
-      "registryType": "pypi",
-      "registryBaseUrl": "https://pypi.org",
-      "identifier": "openroute-mcp",
-      "version": "0.0.4",
-      "transport": {
-        "type": "stdio"
-      },
-      "runtimeHint": "uvx",
-      "environmentVariables": [
-        {
-          "description": "Your API key for https://api.openrouteservice.org",
-          "isRequired": true,
-          "format": "string",
-          "isSecret": true,
-          "name": "OPENROUTESERVICE_API_KEY"
-        }
-      ]
+      "type": "streamable-http",
+      "url": "https://openroute.vemonet.workers.dev/mcp"
     }
   ]
 }

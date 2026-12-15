@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenRoute map</title>
+  </head>
+  <body>
+    <main id="app">
+      <header id="toolbar">
+        <select id="route-type" aria-label="Route type" hidden></select>
+        <div id="stats" aria-live="polite"></div>
+        <div id="actions">
+          <button id="reverse" type="button" title="Reverse the route direction" hidden>Reverse</button>
+          <button id="download" type="button" title="Download the route as a GPX file" hidden>GPX</button>
+          <button id="fullscreen" type="button" title="Toggle fullscreen" hidden>Expand</button>
+        </div>
+      </header>
+      <div id="map-wrap">
+        <div id="map"></div>
+        <div id="status" role="status">Waiting for data…</div>
+        <div id="hint" hidden>Drag stops or click the route to edit</div>
+      </div>
+      <section id="elevation" aria-label="Elevation profile" hidden></section>
+      <details id="list" hidden>
+        <summary>Results</summary>
+        <ol id="items"></ol>
+      </details>
+      <details id="directions" hidden>
+        <summary>Directions</summary>
+        <ol id="steps"></ol>
+      </details>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

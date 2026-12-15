@@ -96,11 +96,20 @@ openssl genpkey -algorithm Ed25519 -out ~/.config/mcp-registry/openroute.pem
 # Once: public key in a local file, not committed, that every deploy picks up
 echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -pubout -outform DER | tail -c 32 | base64)" > .mcpregistry_auth
 npm run deploy
-# Log in with the private key, then publish
-MCP_PRIVATE_KEY="$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" mcp-publisher login http --domain openroute.vemonet.workers.dev
+```
+
+Log in with the private key, then publish:
+
+```sh
+mcp-publisher login http --domain openroute.vemonet.workers.dev --private-key "$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
+```
+
+Publish:
+
+```sh
 mcp-publisher publish
 ```
 
-The registry refuses a version that is already published.
+> The registry refuses a version that is already published.
 
 Without the `.mcpregistry_auth` file, e.g. on another machine, the deploy removes the proof and the next login fails.

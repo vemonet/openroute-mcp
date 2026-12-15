@@ -12,10 +12,10 @@
 
 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server to plan routes using the **[openrouteservice public API](https://heigit.org/smart-mobility/#openrouteservice)**, for activities such as hiking or mountain biking.
 
+- Routes, reachable areas and points of interest are shown on an **interactive map** in clients supporting [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Goose, Claude desktop, ChatGPT, Copilot...)
 - Written in TypeScript, runs entirely on the **[Cloudflare Workers](https://workers.cloudflare.com/) free plan**: stateless, no Durable Object, or KV.
-- Routes, reachable areas and points of interest are shown on an **interactive map** in clients supporting [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Goose, Claude desktop, ChatGPT, Copilot...).
 
-A public instance is available at **[https://openroute.vemonet.workers.dev/mcp](https://openroute.vemonet.workers.dev/mcp)**
+A public instance is available at **[openroute.vemonet.workers.dev/mcp](https://openroute.vemonet.workers.dev/mcp)**
 
 <p align="center">
   <img src=".github/screenshot.png" alt="A hiking route shown on the interactive map, with its elevation profile" width="800">
@@ -27,31 +27,24 @@ A public instance is available at **[https://openroute.vemonet.workers.dev/mcp](
 
 ## 🔌 Connect a client
 
-Use the `/mcp` URL of the Worker: `https://openroute.vemonet.workers.dev/mcp`
+Use the MCP endpoint URL of the Worker: **`https://openroute.vemonet.workers.dev/mcp`**
 
-The buttons at the top of this page install it in one click in VS Code, Cursor, Goose and Claude. To set it up by hand:
+To set it up:
 
-In Claude: Settings > Connectors > Add custom connector.
+- In Claude desktop: Plugins > Add > Add custom connector.
+- In ChatGPT Codex desktop:: Plugins > Add > Add custom MCP server.
+- In VSCode `mcp.json`:
 
-In VSCode `mcp.json`:
-
-```json
-{
-  "servers": {
-    "openroute-mcp": {
-      "type": "http",
-      "url": "https://openroute.vemonet.workers.dev/mcp"
+  ```json
+  {
+    "servers": {
+      "openroute-mcp": {
+        "type": "http",
+        "url": "https://openroute.vemonet.workers.dev/mcp"
+      }
     }
   }
-}
-```
-
-In Codex, run `codex mcp add openroute --url https://openroute.vemonet.workers.dev/mcp`, or add to `.codex/config.toml`:
-
-```toml
-[mcp_servers.openroute]
-url = "https://openroute.vemonet.workers.dev/mcp"
-```
+  ```
 
 ### 🔑 Use your own OpenRouteService API key
 

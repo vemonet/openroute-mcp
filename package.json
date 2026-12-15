@@ -22,7 +22,10 @@
     "test": "vp test run",
     "check": "npm run typecheck && npm run lint && npm test && cf deploy --dry-run",
     "stats": "cf analytics-engine sql query --file stats.sql",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "preversion": "npm run check",
+    "version": "vp run release:prepare",
+    "postversion": "vp run release:github && vp run release:deploy"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^2.0.4",
@@ -36,6 +39,7 @@
     "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "cf": "^1.1.0",
+    "git-cliff": "^2.14.2",
     "leaflet": "^1.9.4",
     "typescript": "^7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",

@@ -1,6 +1,7 @@
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { version } from "../package.json";
 import { formatDistance, formatDuration } from "./format";
 import iconSvg from "./icon.svg?raw";
 import { routeToGpx } from "./gpx";
@@ -21,7 +22,8 @@ import { getWeather } from "./weather";
 import { type FeaturesData, type LonLat, MAP_RESOURCE_URI, type MapFeature, RANGE_TYPES, ROUTE_TOOL, ROUTE_TYPES, type RouteData } from "./types";
 
 export const SERVER_NAME = "openroute-mcp";
-export const SERVER_VERSION = "1.0.0";
+// Single source for the version: package.json, bumped by `npm version`
+export const SERVER_VERSION = version;
 
 export interface ServerOptions {
   ors: OrsConfig;

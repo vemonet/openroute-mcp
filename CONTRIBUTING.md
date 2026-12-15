@@ -6,7 +6,7 @@ Requirements: Node.js 22.23 or later. The project uses the Cloudflare [`cf` CLI]
 
 ```sh
 npm i
-cp .dev.vars.example .dev.vars
+echo "OPENROUTESERVICE_API_KEY=YOUR_API_KEY" > .dev.vars
 ```
 
 Login to [account.heigit.org/manage/key](https://account.heigit.org/manage/key) with GitHub, get an API key, and put it in `.dev.vars`.
@@ -81,35 +81,35 @@ A pre-commit hook (`.vite-hooks/pre-commit`) runs `vp check --fix` on staged fil
 
 ## 🏷️ Release
 
-Update the version in `package.json`, `src/server.ts` and `server.json`, then:
+A release takes one command. Commit messages follow [conventional commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `doc:`...), the changelog is generated from them.
 
 ```sh
-npm run deploy
+npm version minor
 ```
 
-The entry in the [official MCP registry](https://registry.modelcontextprotocol.io) is described in `server.json`. Its name, `dev.workers.vemonet.openroute/openroute-mcp`, is tied to the domain of the server: the registry checks a public key served by the worker at `/.well-known/mcp-registry-auth`. To update the entry, install [`mcp-publisher`](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/quickstart.mdx) and run:
+`npm version patch|minor|major` needs a clean working tree, the [GitHub CLI](https://cli.github.com) and [`mcp-publisher`](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/quickstart.mdx). Its hooks in `package.json` run the `release:*` tasks listed in `vite.config.ts`:
+
+1. `preversion`: runs the checks
+2. Bumps the version in `package.json`, the single source used by the server
+3. `version` > `release:prepare`: copies it to `server.json` and regenerates `CHANGELOG.md` with [git-cliff](https://git-cliff.org), configured in `cliff.toml`
+4. Commits and tags `v<version>`
+5. `postversion` > `release:github`: pushes the commit and the tag, and creates the GitHub release with the changelog of this version
+6. `postversion` > `release:deploy`: deploys the worker and publishes `server.json` to the [official MCP registry](https://registry.modelcontextprotocol.io)
+
+If a step fails after the tag is made, fix the cause and run the remaining task by hand, e.g. `vp run release:deploy`. The registry refuses a version that is already published.
+
+### 🔑 Registry key, once
+
+The name of the registry entry, `dev.workers.vemonet.openroute/openroute-mcp`, is tied to the domain of the server: the registry checks a public key served by the worker at `/.well-known/mcp-registry-auth`.
+
+Put the existing key you have in `~/.config/openroute.pem`, or generate one:
 
 ```sh
-# Once: key pair, kept out of the repository (needs OpenSSL 3 or later, not the LibreSSL of macOS)
+# Key pair, kept out of the repository (needs OpenSSL 3 or later, not the LibreSSL of macOS)
 mkdir -p ~/.config/mcp-registry
 openssl genpkey -algorithm Ed25519 -out ~/.config/mcp-registry/openroute.pem
-# Once: public key in a local file, not committed, that every deploy picks up
+# Public key in a local file, not committed, that every deploy picks up
 echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -pubout -outform DER | tail -c 32 | base64)" > .mcpregistry_auth
-npm run deploy
 ```
 
-Log in with the private key, then publish:
-
-```sh
-mcp-publisher login http --domain openroute.vemonet.workers.dev --private-key "$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
-```
-
-Publish:
-
-```sh
-mcp-publisher publish
-```
-
-> The registry refuses a version that is already published.
-
-Without the `.mcpregistry_auth` file, e.g. on another machine, the deploy removes the proof and the next login fails.
+The `release:deploy` task reads the private key from `~/.config/mcp-registry/openroute.pem`, or from the path in `MCP_REGISTRY_KEY`. Without the `.mcpregistry_auth` file, e.g. on another machine, the deploy removes the proof and the next login fails.

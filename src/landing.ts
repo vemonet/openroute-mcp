@@ -68,7 +68,14 @@ p { margin: 0 0 12px; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.endpoint { display: block; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; user-select: all; }
+.endpoint { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.endpoint code { flex: 1; padding: 8px 0; overflow-x: auto; white-space: nowrap; user-select: all; }
+.endpoint button { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
+.endpoint button:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); color: var(--fg); }
+.endpoint button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.endpoint svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.endpoint .done, .endpoint .copied .copy { display: none; }
+.endpoint .copied .done { display: block; color: var(--accent); }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .buttons a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.18); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
 .buttons a:hover { filter: brightness(1.12); text-decoration: none; }
@@ -100,6 +107,25 @@ const ICONS = {
   globe:
     '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
 };
+// Icons of the copy button: two overlapping sheets, and a check mark shown once the URL is copied
+const COPY_ICON = '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/>';
+const CHECK_ICON = '<path d="M20 6 9 17l-5-5"/>';
+// Copies the endpoint URL and shows the check mark for two seconds
+// When the clipboard is not available (blocked by the browser, or page not served over HTTPS), the URL is selected instead
+const COPY_SCRIPT = `
+const button = document.getElementById("copy");
+const url = document.getElementById("endpoint");
+button.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(url.textContent);
+  } catch {
+    getSelection().selectAllChildren(url);
+    if (!document.execCommand("copy")) return;
+  }
+  button.classList.add("copied");
+  setTimeout(() => button.classList.remove("copied"), 2000);
+});
+`;
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const DESCRIPTION = "MCP server to plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, shown on an interactive map.";
@@ -140,7 +166,13 @@ export function landingPage(origin: string, version: string): string {
 
 <h2>Connect</h2>
 <p>Add this URL as a remote MCP server (streamable HTTP) in your client:</p>
-<code class="endpoint">${mcpUrl}</code>
+<div class="endpoint">
+<code id="endpoint">${mcpUrl}</code>
+<button id="copy" type="button" title="Copy the URL" aria-label="Copy the URL">
+<svg class="copy" viewBox="0 0 24 24" aria-hidden="true">${COPY_ICON}</svg>
+<svg class="done" viewBox="0 0 24 24" aria-hidden="true">${CHECK_ICON}</svg>
+</button>
+</div>
 <div class="buttons">${buttons}</div>
 
 <h2>What it can do</h2>
@@ -161,6 +193,7 @@ export function landingPage(origin: string, version: string): string {
 
 <footer>Version ${version} · <a href="${REPO_URL}">Source code and documentation</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
 </main>
+<script>${COPY_SCRIPT}</script>
 </body>
 </html>`.replaceAll('<a href="http', '<a target="_blank" rel="noopener noreferrer" href="http');
 }

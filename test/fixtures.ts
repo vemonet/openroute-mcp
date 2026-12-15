@@ -105,6 +105,34 @@ export const overpassRoutes = {
   ],
 };
 
+/** Open-Meteo forecast for one location over two days. */
+export const weatherLocation = {
+  latitude: 46.51,
+  longitude: 6.62,
+  elevation: 368,
+  timezone: "Europe/Zurich",
+  current: {
+    time: "2026-12-15T15:45",
+    temperature_2m: 9.2,
+    apparent_temperature: 7.5,
+    precipitation: 0,
+    weather_code: 0,
+    wind_speed_10m: 1.8,
+    wind_gusts_10m: 5.4,
+  },
+  daily: {
+    time: ["2026-12-15", "2026-12-16"],
+    weather_code: [3, 63],
+    temperature_2m_max: [9.2, 10.7],
+    temperature_2m_min: [7, 6.6],
+    precipitation_sum: [0, 4.2],
+    precipitation_probability_max: [0, 80],
+    wind_gusts_10m_max: [13.7, 9.7],
+    sunrise: ["2026-12-15T08:10", "2026-12-16T08:11"],
+    sunset: ["2026-12-15T16:46", "2026-12-16T16:46"],
+  },
+};
+
 /** JSON bodies are parsed, form bodies (Overpass) are decoded to the query text. */
 function parseBody(body: string): any {
   if (body.startsWith("data=")) return decodeURIComponent(body.slice(5));

@@ -74,6 +74,7 @@ A pre-commit hook (`.vite-hooks/pre-commit`) runs `vp check --fix` on staged fil
 | `src/analytics.ts`, `stats.sql`               | Anonymous usage statistics with Analytics Engine                               |
 | `src/overpass.ts`                             | OpenStreetMap queries through the Overpass API                                 |
 | `src/swiss.ts`                                | Official trails from the Swiss geo API                                         |
+| `src/weather.ts`                              | Weather forecast from Open-Meteo                                               |
 | `src/types.ts`, `src/format.ts`, `src/gpx.ts` | Code shared by the Worker and the view                                         |
 | `view/`                                       | Interactive map view (MCP App)                                                 |
 | `test/`                                       | Tests                                                                          |

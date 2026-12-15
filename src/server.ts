@@ -17,6 +17,7 @@ import {
   searchRoutes,
 } from "./overpass";
 import { overlapsSwitzerland, searchSwissTrails } from "./swiss";
+import { getWeather } from "./weather";
 import { type FeaturesData, type LonLat, MAP_RESOURCE_URI, type MapFeature, RANGE_TYPES, ROUTE_TOOL, ROUTE_TYPES, type RouteData } from "./types";
 
 export const SERVER_NAME = "openroute-mcp";
@@ -182,6 +183,32 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
     async ({ lon, lat, api_key }) => {
       const results = await geocodeReverse(withUserKey(ors, api_key), lon, lat);
       if (!results.length) throw new Error(`Could not reverse geocode location: [${lon}, ${lat}]`);
+      return { content: [text(JSON.stringify(results))], structuredContent: { results } };
+    },
+  );
+
+  // --- Weather
+
+  // Plain data, no map: the model compares the forecast of several places and reports it in its answer
+  server.registerTool(
+    "get_weather_forecast",
+    {
+      title: "Weather forecast",
+      description:
+        "Current weather and daily forecast (conditions, temperatures in degrees Celsius, precipitation in mm, wind in km/h, sunrise and sunset in local time) at one or more locations, from Open-Meteo. " +
+        "Use it to check the conditions at the start, the end and the high points of a route. Forecasts are for the elevation of the model grid cell, given in the results, which can differ from a summit.",
+      inputSchema: z.object({
+        locations: z.array(lonLatSchema).min(1).max(20).describe("Locations to get the weather for, each given as [longitude, latitude]"),
+        days: z.number().int().min(1).max(16).optional().describe("Number of days to forecast, starting today (default 3)"),
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ locations, days }) => {
+      const results = await getWeather(
+        locations.map((c, i) => toLonLat(c, `location ${i + 1}`)),
+        days ?? 3,
+        ors.fetch,
+      );
       return { content: [text(JSON.stringify(results))], structuredContent: { results } };
     },
   );

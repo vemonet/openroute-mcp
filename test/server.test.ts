@@ -3,7 +3,7 @@ import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { describe, expect, it } from "vite-plus/test";
 import { createServer } from "../src/server";
 import { MAP_RESOURCE_URI } from "../src/types";
-import { directionsResponse, geocodeResponse, overpassPlaces, overpassRoutes, stubFetch } from "./fixtures";
+import { directionsResponse, geocodeResponse, overpassPlaces, overpassRoutes, stubFetch, weatherLocation } from "./fixtures";
 
 async function connect(routes: Parameters<typeof stubFetch>[0]) {
   const stub = stubFetch(routes);
@@ -28,15 +28,16 @@ describe("MCP server", () => {
       "create_route_from_to",
       "get_coordinates_object",
       "get_reachable_area",
+      "get_weather_forecast",
       "search_along_route",
       "search_known_routes",
       "search_location_coordinates",
       "search_osm_features",
       "search_pois",
     ]);
-    // Every tool shows its results on the map, except the geocoding tools that agents call repeatedly
+    // Every tool shows its results on the map, except the weather and the geocoding tools that agents call repeatedly
     for (const tool of tools) {
-      if (["search_location_coordinates", "get_coordinates_object"].includes(tool.name)) {
+      if (["search_location_coordinates", "get_coordinates_object", "get_weather_forecast"].includes(tool.name)) {
         expect(tool._meta?.ui, tool.name).toBeUndefined();
         continue;
       }
@@ -113,6 +114,56 @@ describe("MCP server", () => {
     const result = await client.callTool({ name: "search_location_coordinates", arguments: { location: "Lausanne" } });
     expect(JSON.parse(textOf(result))[0]).toMatchObject({ name: "Lausanne", longitude: 6.632273 });
     expect(result.structuredContent).toMatchObject({ results: [{ name: "Lausanne", longitude: 6.632273 }, { name: "Unknown" }] });
+  });
+
+  it("gets the weather forecast of several locations in one request", async () => {
+    const { client, requests } = await connect({ "/v1/forecast": { body: [weatherLocation, { ...weatherLocation, elevation: 2100 }] } });
+    const result = await client.callTool({
+      name: "get_weather_forecast",
+      arguments: {
+        locations: [
+          [6.62, 46.51],
+          [7.9, 46.6],
+        ],
+        days: 2,
+      },
+    });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]!.url.host).toBe("api.open-meteo.com");
+    expect(Object.fromEntries(requests[0]!.url.searchParams)).toMatchObject({ latitude: "46.51,46.6", longitude: "6.62,7.9", forecast_days: "2" });
+    const results = JSON.parse(textOf(result));
+    expect(results).toHaveLength(2);
+    expect(results[0]).toMatchObject({
+      coordinates: [6.62, 46.51],
+      elevation: 368,
+      current: { weather: "clear sky", temperature: 9.2, feels_like: 7.5 },
+    });
+    expect(results[0].days[1]).toEqual({
+      date: "2026-12-16",
+      weather: "rain",
+      temperature_min: 6.6,
+      temperature_max: 10.7,
+      precipitation: 4.2,
+      precipitation_probability: 80,
+      wind_gusts: 9.7,
+      sunrise: "08:11",
+      sunset: "16:46",
+    });
+    expect(results[1]).toMatchObject({ coordinates: [7.9, 46.6], elevation: 2100 });
+    expect(result.structuredContent).toEqual({ results });
+  });
+
+  it("handles a single weather location and reports Open-Meteo errors", async () => {
+    // A single location is answered with an object instead of an array
+    const single = await connect({ "/v1/forecast": { body: weatherLocation } });
+    const result = await single.client.callTool({ name: "get_weather_forecast", arguments: { locations: [[6.62, 46.51]] } });
+    expect(JSON.parse(textOf(result))).toHaveLength(1);
+    expect(single.requests[0]!.url.searchParams.get("forecast_days")).toBe("3");
+
+    const failing = await connect({ "/v1/forecast": { status: 400, body: { error: true, reason: "Latitude must be in range of -90 to 90" } } });
+    const error = await failing.client.callTool({ name: "get_weather_forecast", arguments: { locations: [[6.62, 46.51]] } });
+    expect(error.isError).toBe(true);
+    expect(textOf(error)).toContain("Open-Meteo error 400: Latitude must be in range");
   });
 
   it("searches OpenStreetMap features around a point", async () => {

@@ -90,6 +90,8 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
 // Line icons of the two lists, as the content of a 24x24 SVG
 const ICONS = {
   route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  weather:
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   warning: '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
@@ -122,7 +124,7 @@ export function landingPage(origin: string, version: string): string {
 <body>
 <main>
 <header><img src="/icon.svg" alt=""><h1>OpenRoute MCP</h1></header>
-<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI assistants plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, and show them on an interactive map.</p>
+<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI assistants plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap.</p>
 
 <h2>Connect</h2>
 <p>Add this URL as a remote MCP server (streamable HTTP) in your client:</p>
@@ -132,8 +134,9 @@ export function landingPage(origin: string, version: string): string {
 <h2>What it can do</h2>
 <ul class="features">
 <li>${icon("search")}<div><strong>Search the map</strong><span>Addresses and place names, and drinking water, huts, viewpoints or other OpenStreetMap features in an area or along a route.</span></div></li>
-<li>${icon("route")}<div><strong>Create routes</strong><span>Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration, elevation profile and GPX download.</span></div></li>
+<li>${icon("route")}<div><strong>Create routes</strong><span>Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration and elevation profile. In clients supporting <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a>, the route is shown on an interactive map where you can drag the stops, change the route type and download the GPX file.</span></div></li>
 <li>${icon("clock")}<div><strong>Reachable areas</strong><span>How far you can get on foot, by bike or by car within a given time or distance.</span></div></li>
+<li>${icon("weather")}<div><strong>Check the weather</strong><span>Current conditions and forecast at the start, the end or the high points of a route.</span></div></li>
 </ul>
 
 <h2>Good to know</h2>
@@ -141,7 +144,7 @@ export function landingPage(origin: string, version: string): string {
 <li>${icon("warning")}<div>Routes are informative only: always check them against official maps and current conditions.</div></li>
 <li>${icon("key")}<div>The server uses a shared OpenRouteService key with limited quotas. Send your own in the <code>${API_KEY_HEADER}</code> header to use your quota.</div></li>
 <li>${icon("shield")}<div>Requests are counted anonymously (tool name and a monthly rotating visitor ID). No IP address, coordinates, search text or API key is stored.</div></li>
-<li>${icon("globe")}<div>Your searches are sent to <a href="https://openrouteservice.org">OpenRouteService</a>, the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a> and, in Switzerland, the <a href="https://api3.geo.admin.ch">Swiss geo API</a> to compute the results.</div></li>
+<li>${icon("globe")}<div>Your searches are sent to <a href="https://openrouteservice.org">OpenRouteService</a>, the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>, <a href="https://open-meteo.com">Open-Meteo</a> and, in Switzerland, the <a href="https://api3.geo.admin.ch">Swiss geo API</a> to compute the results.</div></li>
 </ul>
 
 <footer>Version ${version} · <a href="${REPO_URL}">Source code and documentation</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>

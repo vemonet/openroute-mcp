@@ -107,11 +107,17 @@ OpenStreetMap tools, using the [Overpass API](https://wiki.openstreetmap.org/wik
   - `categories`, `tags`: as for `search_osm_features`
   - `distance`: maximum distance from the route in metres (default 300)
 
+Weather, using [Open-Meteo](https://open-meteo.com) (no API key, free for non-commercial use):
+
+- **🌦️ `get_weather_forecast`**: current weather and daily forecast at one or more locations, e.g. the start, the end and the high points of a route
+  - `locations`: list of `[lon, lat]`, up to 20
+  - `days`: number of days to forecast, starting today (default 3, up to 16)
+
 Two prompts are also provided: `scenic_hiking_route` and `scenic_biking_route`.
 
 ## 🧭 Interactive map
 
-Every tool except the two geocoding ones returns `structuredContent` that is rendered by the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: points of interest, places and trails are shown as markers and lines with a clickable result list.
+Every tool except the weather and the two geocoding ones returns `structuredContent` that is rendered by the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: points of interest, places and trails are shown as markers and lines with a clickable result list.
 
 For routes, the user can:
 

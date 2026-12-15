@@ -92,8 +92,11 @@ li svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: ro
 .features summary .chevron { width: 18px; height: 18px; padding: 0; margin-top: 9px; background: none; color: var(--muted); transition: transform 0.15s; }
 .features [open] > summary .chevron { transform: rotate(180deg); }
 .prompts { padding: 0 16px 14px 66px; }
-.prompts li { display: block; padding: 8px 12px; margin-top: 6px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 5%, transparent); font-size: 15px; }
+.prompts li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; margin-top: 6px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 5%, transparent); font-size: 15px; }
+.prompts div { flex: 1; }
 .prompts code { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.prompts .badge { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); cursor: help; }
+.prompts .badge svg { width: 14px; height: 14px; padding: 0; border-radius: 0; background: none; }
 @media (max-width: 520px) { .prompts { padding-left: 16px; } }
 .features li + li { border-top: 1px solid var(--line); }
 .features svg { width: 36px; height: 36px; padding: 8px; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
@@ -139,8 +142,23 @@ button.addEventListener("click", async () => {
 const CHEVRON_ICON = '<path d="m6 9 6 6 6-6"/>';
 
 /** One row of "What it can do": click it to show an example prompt for each tool behind it. */
+// Tools showing their result in the interactive map view, marked with a badge in the examples
+const INTERACTIVE_TOOLS = new Set([
+  "create_route_from_to",
+  "get_reachable_area",
+  "search_pois",
+  "search_osm_features",
+  "search_known_routes",
+  "search_along_route",
+]);
+// Folded map
+const MAP_ICON = '<path d="m9 4-6 3v13l6-3 6 3 6-3V4l-6 3z"/><path d="M9 4v13M15 7v13"/>';
+const MAP_BADGE = `<span class="badge" title="Shown on an interactive map" role="img" aria-label="Shown on an interactive map"><svg viewBox="0 0 24 24" aria-hidden="true">${MAP_ICON}</svg></span>`;
+
 function feature(name: keyof typeof ICONS, title: string, text: string, prompts: [prompt: string, tool: string][]): string {
-  const examples = prompts.map(([prompt, tool]) => `<li>${prompt}<code>${tool}</code></li>`).join("\n");
+  const examples = prompts
+    .map(([prompt, tool]) => `<li><div>${prompt}<code>${tool}</code></div>${INTERACTIVE_TOOLS.has(tool) ? MAP_BADGE : ""}</li>`)
+    .join("\n");
   return `<li><details>
 <summary>${icon(name)}<div><strong>${title}</strong><span>${text}</span></div><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">${CHEVRON_ICON}</svg></summary>
 <ul class="prompts">

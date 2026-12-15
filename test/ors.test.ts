@@ -3,7 +3,7 @@ import { recordUsage, usageEvents, visitorId } from "../src/analytics";
 import { routeToGpx } from "../src/gpx";
 import { DEFAULT_API_URL, OrsError, directions, geocodeSearch, isochrones, orsConfigFromEnv, pois } from "../src/ors";
 import { areaBbox, overpassConfigFromEnv, tagFilter } from "../src/overpass";
-import { geometryLines, samplePoints } from "../src/swiss";
+import { geometryLines } from "../src/swiss";
 import { directionsResponse, geocodeResponse, isochronesResponse, poisResponse, stubFetch } from "./fixtures";
 
 describe("orsConfigFromEnv", () => {
@@ -124,16 +124,6 @@ describe("helpers", () => {
     expect(gpx.match(/<trkpt /g)).toHaveLength(4);
     expect(gpx.match(/<wpt /g)).toHaveLength(3);
     expect(gpx).toContain('<trkpt lat="46.520381" lon="6.63141"><ele>495</ele></trkpt>');
-  });
-
-  it("samples points along trail geometries", () => {
-    const line = Array.from({ length: 100 }, (_, i) => [6 + i / 1000, 46 + i / 1000]);
-    const points = samplePoints({ type: "LineString", coordinates: line }, 5);
-    expect(points).toHaveLength(5);
-    expect(points[0]).toEqual([6, 46]);
-    expect(points[4]).toEqual([6.099, 46.099]);
-    expect(samplePoints({ type: "MultiLineString", coordinates: [line.slice(0, 2), line.slice(2, 4)] })).toHaveLength(4);
-    expect(samplePoints(undefined)).toEqual([]);
   });
 
   it("thins trail geometries for the map", () => {

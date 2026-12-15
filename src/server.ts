@@ -10,11 +10,12 @@ import {
   FEATURE_PRESET_NAMES,
   OSM_ROUTE_KIND_NAMES,
   type OverpassConfig,
+  areaBbox,
   routeSamplePoints,
   searchFeatures,
   searchRoutes,
 } from "./overpass";
-import { type KnownTrail, isInSwitzerland, searchSwissTrails, swissLayer } from "./swiss";
+import { overlapsSwitzerland, searchSwissTrails } from "./swiss";
 import { type FeaturesData, type LonLat, MAP_RESOURCE_URI, type MapFeature, RANGE_TYPES, ROUTE_TOOL, ROUTE_TYPES, type RouteData } from "./types";
 
 export const SERVER_NAME = "openroute-mcp";
@@ -51,10 +52,6 @@ function toLonLat(value: number[], label: string): LonLat {
 }
 
 const text = (value: string) => ({ type: "text" as const, text: value });
-
-const trailName = (trail: KnownTrail) =>
-  ["name", "title", "chmobil_title", "label", "bezeichnung"].map((k) => trail.attributes[k]).find((v): v is string => typeof v === "string" && v !== "") ??
-  trail.layer;
 
 /** Compact description of map features for the model, without geometry. */
 function describeFeatures(features: MapFeature[]): string {
@@ -293,59 +290,6 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
     },
   );
 
-  // --- Known routes
-
-  registerAppTool(
-    server,
-    "search_known_routes",
-    {
-      title: "Search known routes",
-      description:
-        "Search for known hiking/cycling trails close to given start and end coordinates, to suggest waypoints going through known trails when creating a route. " +
-        "Currently only works in Switzerland, using the Swiss geo API. Use search_osm_routes for other countries.",
-      inputSchema: z.object({
-        route_type: routeTypeSchema,
-        from_coordinates: lonLatSchema.describe("Starting location as [longitude, latitude]"),
-        to_coordinates: lonLatSchema.describe("Destination location as [longitude, latitude]"),
-      }),
-      annotations: READ_ONLY,
-      _meta: mapToolMeta,
-    },
-    async ({ route_type, from_coordinates, to_coordinates }) => {
-      const from = toLonLat(from_coordinates, "from_coordinates");
-      const to = toLonLat(to_coordinates, "to_coordinates");
-      if (!isInSwitzerland(from) || !isInSwitzerland(to)) {
-        return {
-          content: [text("Known route search is currently only available for locations in Switzerland. The provided coordinates are outside Switzerland.")],
-        };
-      }
-      const layer = swissLayer(route_type);
-      if (!layer) {
-        return { content: [text(`No known route data available for route type '${route_type}'. This search supports hiking trails and cycling routes.`)] };
-      }
-      const [start, end] = await Promise.all([searchSwissTrails(from, layer, ors.fetch), searchSwissTrails(to, layer, ors.fetch)]);
-      // The model gets a few sample points per trail, the map gets the geometry
-      const forModel = (trails: KnownTrail[]) => JSON.stringify(trails.map(({ lines: _lines, ...trail }) => trail));
-      const toFeatures = (trails: KnownTrail[], where: string): MapFeature[] =>
-        trails.map((trail) => ({ name: trailName(trail), category: `Trail near ${where}`, lines: trail.lines }));
-      const data: FeaturesData = {
-        kind: "features",
-        title: "Known trails",
-        features: [{ name: "Start", point: from }, { name: "Destination", point: to }, ...toFeatures(start, "start"), ...toFeatures(end, "destination")],
-      };
-      return {
-        content: [
-          text(
-            `Found ${start.length} trails near start and ${end.length} trails near end.\n\n` +
-              `Start trails:\n${forModel(start)}\n\nEnd trails:\n${forModel(end)}\n\n` +
-              `Use the sample points of relevant trails as waypoints when calling ${ROUTE_TOOL}.`,
-          ),
-        ],
-        structuredContent: { ...data },
-      };
-    },
-  );
-
   // --- OpenStreetMap features (Overpass API)
 
   const featureFilters = {
@@ -380,13 +324,15 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
     },
   );
 
+  // Known routes: waymarked routes from OpenStreetMap, plus the official trail network in Switzerland
   registerAppTool(
     server,
-    "search_osm_routes",
+    "search_known_routes",
     {
-      title: "Search waymarked routes",
+      title: "Search known routes",
       description:
-        "Search OpenStreetMap for waymarked hiking, cycling or mountain biking routes crossing an area, worldwide. " +
+        "Search for known waymarked hiking, cycling or mountain biking routes crossing an area, to suggest waypoints going through known trails when creating a route. " +
+        "Uses OpenStreetMap worldwide, plus the official trail network in Switzerland. " +
         `Returns their name, network, length and a few points along each route, usable as waypoints with ${ROUTE_TOOL}, and shows them on an interactive map.`,
       inputSchema: z.object({
         kind: z.enum(OSM_ROUTE_KIND_NAMES).describe("Kind of routes to look for"),
@@ -397,14 +343,23 @@ export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServ
     },
     async (args) => {
       const area = toArea(args);
-      const features = await searchRoutes(overpass, area, args.kind);
-      const data: FeaturesData = { kind: "features", title: `Waymarked ${args.kind.replace("_", " ")} routes`, features, ...areaOutline(area) };
+      const bbox = areaBbox(area);
+      // Query both sources at once, one failing (e.g. Overpass rate limit) does not hide the results of the other
+      const [osm, swiss] = await Promise.allSettled([
+        searchRoutes(overpass, area, args.kind),
+        overlapsSwitzerland(bbox) ? searchSwissTrails(bbox, args.kind, ors.fetch) : [],
+      ]);
+      const features = [...(osm.status === "fulfilled" ? osm.value : []), ...(swiss.status === "fulfilled" ? swiss.value : [])];
+      const failed = [osm, swiss].filter((r) => r.status === "rejected");
+      if (!features.length && failed[0]) throw failed[0].reason;
+      const data: FeaturesData = { kind: "features", title: `Known ${args.kind.replace("_", " ")} routes`, features, ...areaOutline(area) };
+      const warnings = failed.map((r) => `\n\nA source could not be queried: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`).join("");
       return {
         content: [
           text(
-            features.length
-              ? `${describeFeatures(features)}\n\nThe sample points lie on each route inside the searched area, they are not necessarily in travel order.`
-              : "No waymarked routes found in this area",
+            (features.length
+              ? `${describeFeatures(features)}\n\nThe sample points lie on each route around the searched area, they are not necessarily in travel order.`
+              : "No known routes found in this area") + warnings,
           ),
         ],
         structuredContent: { ...data },

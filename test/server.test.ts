@@ -32,7 +32,6 @@ describe("MCP server", () => {
       "search_known_routes",
       "search_location_coordinates",
       "search_osm_features",
-      "search_osm_routes",
       "search_pois",
     ]);
     // Every tool shows its results on the map, except the geocoding tools that agents call repeatedly
@@ -143,10 +142,25 @@ describe("MCP server", () => {
     expect(requests).toHaveLength(0);
   });
 
-  it("searches waymarked routes, clipped to the searched area", async () => {
-    const { client, requests } = await connect({ "/api/interpreter": { body: overpassRoutes } });
+  it("searches known routes in OpenStreetMap and the Swiss trail network", async () => {
+    const swissTrails = {
+      results: [
+        {
+          layerName: "Veloland Schweiz",
+          properties: { chmobil_title: "Rhone-Route", chmobil_route_number: 1 },
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [6.6, 46.5],
+              [6.65, 46.55],
+            ],
+          },
+        },
+      ],
+    };
+    const { client, requests } = await connect({ "/api/interpreter": { body: overpassRoutes }, "/MapServer/identify": { body: swissTrails } });
     const result = await client.callTool({
-      name: "search_osm_routes",
+      name: "search_known_routes",
       arguments: {
         kind: "hiking",
         bounding_box_coordinates: [
@@ -173,6 +187,17 @@ describe("MCP server", () => {
     ]);
     expect(textOf(result)).toContain('"sample_points":[[6.6,46.5]');
     expect(textOf(result)).not.toContain('"lines"');
+    // The Swiss trails crossing the same bounding box come after the OpenStreetMap routes
+    expect(requests[1]!.url.searchParams.get("geometry")).toBe("6.6,46.5,6.7,46.6");
+    expect(data.features.at(-1)).toMatchObject({ name: "Rhone-Route", category: "Swiss hiking trail", tags: { ref: "1" } });
+  });
+
+  it("keeps the routes of one source when the other fails", async () => {
+    const { client } = await connect({ "/api/interpreter": { body: overpassRoutes } });
+    const result = await client.callTool({ name: "search_known_routes", arguments: { kind: "hiking", around_coordinates: [6.63, 46.52] } });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toContain("Via Francigena");
+    expect(textOf(result)).toContain("A source could not be queried: Swiss geo API error 404");
   });
 
   it("searches along a computed route", async () => {
@@ -194,14 +219,11 @@ describe("MCP server", () => {
     expect(textOf(result)).toContain("Places within 250 m of the route");
   });
 
-  it("only searches known routes in Switzerland", async () => {
-    const { client, requests } = await connect({});
-    const result = await client.callTool({
-      name: "search_known_routes",
-      arguments: { route_type: "foot-hiking", from_coordinates: [2.35, 48.85], to_coordinates: [2.4, 48.9] },
-    });
-    expect(textOf(result)).toContain("only available for locations in Switzerland");
-    expect(requests).toHaveLength(0);
+  it("only queries the Swiss trail network in Switzerland", async () => {
+    const { client, requests } = await connect({ "/api/interpreter": { body: overpassRoutes } });
+    const result = await client.callTool({ name: "search_known_routes", arguments: { kind: "hiking", around_coordinates: [2.35, 48.85] } });
+    expect(result.isError).toBeFalsy();
+    expect(requests.map((r) => r.url.hostname)).toEqual(["overpass.test"]);
   });
 
   it("uses the API key given as tool argument instead of the shared key, without leaking it", async () => {

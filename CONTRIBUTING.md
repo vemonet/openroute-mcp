@@ -81,8 +81,17 @@ A pre-commit hook (`.vite-hooks/pre-commit`) runs `vp check --fix` on staged fil
 
 ## 🏷️ Release
 
-Update the version in `package.json` and `src/server.ts`, then:
+Update the version in `package.json`, `src/server.ts` and `server.json`, then:
 
 ```sh
 npm run deploy
 ```
+
+To update the entry in the [official MCP registry](https://registry.modelcontextprotocol.io), described in `server.json`, install [`mcp-publisher`](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/quickstart.mdx) and run:
+
+```sh
+mcp-publisher login github
+mcp-publisher publish
+```
+
+The registry refuses a version that is already published.

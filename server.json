@@ -1,7 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.vemonet/openroute-mcp",
-  "description": "Plan routes with OpenRouteService and OpenStreetMap, shown on an interactive map, for hiking, biking or driving.",
+  "title": "OpenRoute MCP",
+  "description": "Plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, on an interactive map",
   "repository": {
     "url": "https://github.com/vemonet/openroute-mcp",
     "source": "github"
@@ -10,7 +11,15 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://openroute.vemonet.workers.dev/mcp"
+      "url": "https://openroute.vemonet.workers.dev/mcp",
+      "headers": [
+        {
+          "name": "X-OpenRouteService-Key",
+          "description": "Optional: your own OpenRouteService API key, to use your quota instead of the shared key",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
   ]
 }

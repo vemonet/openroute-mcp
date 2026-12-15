@@ -16,6 +16,7 @@ import {
   type RouteType,
 } from "../../src/types";
 import { cumulativeDistances, renderElevation } from "./elevation";
+import { poiIcon, poiStyle } from "./poi";
 import "./style.css";
 
 const ROUTE_LABELS: Record<RouteType, string> = {
@@ -431,7 +432,7 @@ function renderPois(data: PoisData) {
       link.href = poi.tags.website!;
       popup.append(link);
     }
-    L.circleMarker([poi.latitude, poi.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: "#db2777", fillOpacity: 0.95 })
+    L.marker([poi.latitude, poi.longitude], { icon: poiIcon(poi.categories) })
       .bindPopup(popup)
       .bindTooltip(poi.name)
       .addTo(overlay);
@@ -515,10 +516,19 @@ function renderFeatures(data: FeaturesData) {
         .bindTooltip(feature.name, { sticky: true })
         .addTo(group);
     }
-    if (feature.point) {
+    if (feature.point && hasLines) {
       // Points listed with trails are landmarks (start, destination): keep them neutral
-      const fillColor = hasLines ? "#1a1a18" : "#db2777";
-      L.circleMarker(latLng(feature.point), { radius: 7, color: "#fff", weight: 2, fillColor, fillOpacity: 0.95 }).bindTooltip(feature.name).addTo(group);
+      L.circleMarker(latLng(feature.point), { radius: 7, color: "#fff", weight: 2, fillColor: "#1a1a18", fillOpacity: 0.95 })
+        .bindTooltip(feature.name)
+        .addTo(group);
+    } else if (feature.point) {
+      // Places get the colour and icon of their category, repeated in the list
+      const swatch = node("span", undefined, "swatch round");
+      swatch.style.background = poiStyle([feature.category]).color;
+      item.prepend(swatch);
+      L.marker(latLng(feature.point), { icon: poiIcon([feature.category]) })
+        .bindTooltip(feature.name)
+        .addTo(group);
     }
     group.bindPopup(() => featurePopup(feature));
     item.onclick = () => {

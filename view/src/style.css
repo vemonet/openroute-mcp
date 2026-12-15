@@ -359,6 +359,31 @@ select:disabled {
   border-color: var(--route);
 }
 
+.swatch.round {
+  border-radius: 50%;
+}
+
+/* Marker of a point of interest: coloured disc, with a white icon for the known categories */
+.poi {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+
+.poi svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .cursor-dot {
   width: 14px;
   height: 14px;

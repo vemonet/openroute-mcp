@@ -51,6 +51,26 @@ export const demoHost = {
   updateContext: (text: string) => console.info("Model context:", text),
 };
 
+// One category per marker type, and two without an icon of their own
+const POI_CATEGORIES = [
+  "restaurant",
+  "fast_food",
+  "cafe",
+  "bar",
+  "supermarket",
+  "drinking_water",
+  "alpine_hut",
+  "hotel",
+  "camp_site",
+  "viewpoint",
+  "peak",
+  "station",
+  "parking",
+  "pharmacy",
+  "bank",
+  "library",
+];
+
 export function demoData(kind: string): MapData {
   if (kind === "reachable_area") {
     const ring = (r: number): LonLat[] =>
@@ -72,9 +92,9 @@ export function demoData(kind: string): MapData {
         [6.6, 46.5],
         [6.66, 46.54],
       ],
-      pois: Array.from({ length: 12 }, (_, i) => ({
-        name: `Café ${i + 1}`,
-        categories: ["cafe"],
+      pois: Array.from({ length: 16 }, (_, i) => ({
+        name: `Place ${i + 1}`,
+        categories: [POI_CATEGORIES[i % POI_CATEGORIES.length]!],
         longitude: 6.6 + 0.06 * ((i * 0.37) % 1),
         latitude: 46.5 + 0.04 * ((i * 0.61) % 1),
         tags: { opening_hours: "Mo-Sa 08:00-18:00", website: "https://example.org" },

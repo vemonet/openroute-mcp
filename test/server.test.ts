@@ -42,6 +42,12 @@ describe("MCP server", () => {
       }
       expect((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, tool.name).toBe(MAP_RESOURCE_URI);
     }
+    // Hints are explicit, and the server comes with its logo
+    for (const tool of tools) {
+      expect(tool.annotations, tool.name).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+    }
+    expect(client.getServerVersion()?.icons?.[0]).toMatchObject({ mimeType: "image/svg+xml" });
+    expect(atob(client.getServerVersion()!.icons![0]!.src.split(",")[1]!)).toContain("<svg");
     const { prompts } = await client.listPrompts();
     expect(prompts).toHaveLength(2);
   });

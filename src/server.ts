@@ -2,6 +2,7 @@ import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@model
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDistance, formatDuration } from "./format";
+import iconSvg from "./icon.svg?raw";
 import { routeToGpx } from "./gpx";
 import { type OrsConfig, directions, geocodeReverse, geocodeSearch, isochrones, pois, withUserKey } from "./ors";
 import {
@@ -41,7 +42,11 @@ const apiKeySchema = z
   .describe(
     "Optional personal OpenRouteService API key, to use the user's own quota instead of the shared one. Only set it when the user gave you their key, never guess one, and never repeat it in your answers.",
   );
-const READ_ONLY = { readOnlyHint: true, openWorldHint: true };
+// Every tool only reads public data from external services. Hints are all explicit, some clients require it.
+const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+
+// Logo shown by clients next to the server name, inlined so that it does not depend on where the server is deployed
+const ICONS = [{ src: `data:image/svg+xml;base64,${btoa(iconSvg)}`, mimeType: "image/svg+xml", sizes: ["any"] }];
 
 function toLonLat(value: number[], label: string): LonLat {
   const [lon, lat] = value as LonLat;
@@ -125,10 +130,10 @@ export function describeRoute(route: RouteData): string {
 
 export function createServer({ ors, overpass, mapHtml }: ServerOptions): McpServer {
   const server = new McpServer(
-    { name: SERVER_NAME, title: "OpenRoute MCP", version: SERVER_VERSION, websiteUrl: "https://github.com/vemonet/openroute-mcp" },
+    { name: SERVER_NAME, title: "OpenRoute MCP", version: SERVER_VERSION, websiteUrl: "https://github.com/vemonet/openroute-mcp", icons: ICONS },
     {
       instructions:
-        "Tools to help plan routes using https://openrouteservice.org, for activities such as hiking or mountain biking. " +
+        "Tools to help plan routes using openrouteservice, for activities such as hiking or mountain biking. " +
         "All coordinates are [longitude, latitude]. Resolve place names with search_location_coordinates before creating a route.",
     },
   );

@@ -5,13 +5,11 @@ Requirements: Node.js 22.23 or later. The project uses the Cloudflare [`cf` CLI]
 ## 📥️ Setup
 
 ```sh
-git clone https://github.com/vemonet/openroute-mcp
-cd openroute-mcp
-npm install
+npm i
 cp .dev.vars.example .dev.vars
 ```
 
-Login to [openrouteservice.org](https://openrouteservice.org/) with GitHub, get an API key, and put it in `.dev.vars`.
+Login to [account.heigit.org/manage/key](https://account.heigit.org/manage/key) with GitHub, get an API key, and put it in `.dev.vars`.
 
 > [!IMPORTANT]
 >
@@ -70,6 +68,7 @@ A pre-commit hook (`.vite-hooks/pre-commit`) runs `vp check --fix` on staged fil
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
 | `cloudflare.config.ts`                        | Worker name, compatibility settings, secrets and variables                     |
 | `src/index.ts`                                | Worker entry point, stateless MCP handler from the Cloudflare `agents` library |
+| `src/landing.ts`, `src/icon.svg`              | Landing page served at the root URL, and the logo                              |
 | `src/server.ts`                               | MCP server: tools, prompts and the map resource                                |
 | `src/ors.ts`                                  | OpenRouteService API client                                                    |
 | `src/analytics.ts`, `stats.sql`               | Anonymous usage statistics with Analytics Engine                               |

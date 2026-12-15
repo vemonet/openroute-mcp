@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🗺️ OpenRoute MCP
+<img src="src/icon.svg" alt="" width="80">
+
+# OpenRoute MCP
 
 <a href="https://goose-docs.ai/extension/?url=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp&type=streamable_http&id=openroute&name=OpenRoute&description=Plan%20hiking%20and%20cycling%20routes%20with%20OpenRouteService"><img src="https://goose-docs.ai/img/extension-install-dark.svg" alt="Install in Goose" height="25"></a>
 <a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=OpenRoute&connectorUrl=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp"><img src="https://img.shields.io/badge/Install_in_Claude-D97757?style=flat&logo=claude&logoColor=white" alt="Install in Claude" height="25"></a>
@@ -49,7 +51,7 @@ url = "https://openroute.vemonet.workers.dev/mcp"
 
 ### 🔑 Use your own OpenRouteService API key
 
-The server uses a shared API key by default, with limited quotas. To use your own quota, get a free key at [openrouteservice.org](https://openrouteservice.org/) and provide it in one of two ways:
+The server uses a shared API key by default, with limited quotas. To use your own quota, get a free key at [account.heigit.org/manage/key](https://account.heigit.org/manage/key) and provide it in one of two ways:
 
 1. **HTTP header** (recommended): configure your MCP client to send `X-OpenRouteService-Key` with every request. The key never reaches the model.
 
@@ -93,7 +95,7 @@ All coordinates are `[longitude, latitude]`.
   - `bounding_box_coordinates`: `[[min_lon, min_lat], [max_lon, max_lat]]`
   - `filters_name`: optional list of names to filter on, e.g. `["Gas station", "Restaurant"]`
 
-OpenStreetMap tools, using the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) (no API key needed). They search either around a point (`around_coordinates` and `radius` in metres) or in a `bounding_box_coordinates`:
+OpenStreetMap tools, using the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). They search either around a point or in a `bounding_box_coordinates`:
 
 - **🚰 `search_osm_features`**: find places useful when planning an outing
   - `categories`: any of `drinking_water`, `toilets`, `shelter`, `mountain_hut`, `viewpoint`, `peak`, `mountain_pass`, `waterfall`, `camp_site`, `picnic`, `food`, `groceries`, `accommodation`, `bike_repair`, `bike_shop`, `bike_rental`, `bike_parking`, `charging_station`, `parking`, `public_transport`
@@ -118,12 +120,12 @@ For routes, the user can:
 - Switch the route type (hiking, mountain bike, car...) or reverse the direction
 - Explore the elevation profile, in sync with the map
 - Browse turn-by-turn directions
-- Download the route as a **GPX file**
+- Download the route as a GPX file
 - Switch between standard, topographic and cycling base maps, and go fullscreen
 
 Edits made on the map are computed by calling `create_route_from_to` again through the host, and the model is told about the route currently displayed.
 
-The view is a single self-contained HTML file (Leaflet bundled, no CDN). It only loads map tiles, from `tile.openstreetmap.org`, `tile.opentopomap.org` and `tile-cyclosm.openstreetmap.fr`, declared in the resource CSP.
+The view is a single self-contained HTML file. It only loads map tiles, from `tile.openstreetmap.org`, `tile.opentopomap.org` and `tile-cyclosm.openstreetmap.fr`, declared in the resource CSP.
 
 ## 📊 Usage statistics and privacy
 
@@ -152,7 +154,7 @@ The query is in [`stats.sql`](stats.sql). Analytics Engine may need to be enable
 
 Requirements: Node.js 22.23 or later, and a (free) Cloudflare account. The project uses the [Cloudflare `cf` CLI](https://blog.cloudflare.com/cloudflare-cf-cli-launch/), and is configured in [`cloudflare.config.ts`](cloudflare.config.ts).
 
-Login with GitHub to [openrouteservice.org](https://openrouteservice.org/) to get an API key, then:
+Login with GitHub to [account.heigit.org/manage/key](https://account.heigit.org/manage/key) to get an API key, then:
 
 ```sh
 npm i

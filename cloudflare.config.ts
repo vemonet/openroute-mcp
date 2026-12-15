@@ -12,7 +12,7 @@ export default defineConfig({
     // Invocation logs record request headers, which can carry a user's API key: keep them off
     observability: { enabled: true, logs: { invocationLogs: false } },
     env: {
-      // OpenRouteService API key, get one at https://openrouteservice.org
+      // OpenRouteService API key, get one at https://heigit.org/smart-mobility/#openrouteservice
       // Local development: put it in .dev.vars
       // Production: `npm run deploy` uploads it from .dev.vars, or later
       //   cf workers secrets update OPENROUTESERVICE_API_KEY --worker openroute --text <key>

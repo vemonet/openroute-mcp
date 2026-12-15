@@ -3,6 +3,14 @@
   "name": "io.github.vemonet/openroute-mcp",
   "title": "OpenRoute MCP",
   "description": "Plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, on an interactive map",
+  "websiteUrl": "https://openroute.vemonet.workers.dev",
+  "icons": [
+    {
+      "src": "https://openroute.vemonet.workers.dev/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/vemonet/openroute-mcp",
     "source": "github"

@@ -1,5 +1,4 @@
-// Minimal OpenRouteService API client: https://openrouteservice.org/dev/#/api-docs
-// The public services are hosted by HeiGIT under https://api.heigit.org/<service name>/<API version>
+// Minimal OpenRouteService API client: https://playground.heigit.org/#/api-docs
 import type { LocationResult, LonLat, LonLatEle, Poi, PoisData, RangeType, ReachableAreaData, RouteData, RouteStep, RouteType } from "./types";
 
 /** Routing service (directions, isochrones), can be replaced by a self-hosted instance */
@@ -102,7 +101,7 @@ function errorMessage(status: number, text: string, config: OrsConfig): string {
   if (status === 429) {
     const hint = config.userKey
       ? ""
-      : ` The shared API key of this server ran out of quota. The user can get a free key at https://openrouteservice.org and provide it with the api_key argument or the ${API_KEY_HEADER} HTTP header.`;
+      : ` The shared API key of this server ran out of quota. The user can get a free key at https://account.heigit.org/manage/key and provide it with the api_key argument or the ${API_KEY_HEADER} HTTP header.`;
     return `OpenRouteService quota exceeded (429): ${detail}.${hint}`;
   }
   return `OpenRouteService error ${status}: ${detail}`;

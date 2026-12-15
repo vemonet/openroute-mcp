@@ -2,6 +2,8 @@ import { createMcpHandler } from "agents/mcp/server";
 import { env } from "cloudflare:workers";
 import { recordUsage } from "./analytics";
 import mapHtml from "../view/dist/map.html?raw";
+import iconSvg from "./icon.svg?raw";
+import { landingPage } from "./landing";
 import { API_KEY_HEADER, orsConfigFromEnv, withUserKey } from "./ors";
 import { overpassConfigFromEnv } from "./overpass";
 import { SERVER_NAME, SERVER_VERSION, createServer } from "./server";
@@ -40,6 +42,10 @@ export default {
       return handler(request, env, ctx);
     }
     if (url.pathname === "/") {
+      // Browsers get a landing page, scripts asking for JSON get a short description
+      if (request.headers.get("Accept")?.includes("text/html")) {
+        return new Response(landingPage(url.origin, SERVER_VERSION), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+      }
       return Response.json({
         name: SERVER_NAME,
         version: SERVER_VERSION,
@@ -47,6 +53,9 @@ export default {
         mcp: `${url.origin}/mcp`,
         source: "https://github.com/vemonet/openroute-mcp",
       });
+    }
+    if (url.pathname === "/icon.svg") {
+      return new Response(iconSvg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" } });
     }
     return new Response("Not found", { status: 404 });
   },

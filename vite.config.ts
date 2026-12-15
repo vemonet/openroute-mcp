@@ -61,7 +61,7 @@ export default defineConfig({
     },
   },
   staged: {
-    "*": "vp check --fix",
+    "*": ["vp fmt", "vp check --fix"],
   },
   fmt: { printWidth: 160 },
   lint: {

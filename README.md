@@ -15,6 +15,10 @@
 - Written in TypeScript, runs entirely on the **[Cloudflare Workers](https://workers.cloudflare.com/) free plan**: stateless, no Durable Object, or KV.
 - Routes, reachable areas and points of interest are shown on an **interactive map** in clients supporting [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Goose, Claude desktop, ChatGPT, Copilot...).
 
+<p align="center">
+  <img src=".github/screenshot.png" alt="A hiking route shown on the interactive map, with its elevation profile" width="800">
+</p>
+
 A public instance is available at **[https://openroute.vemonet.workers.dev/mcp](https://openroute.vemonet.workers.dev/mcp)**
 
 > [!CAUTION]

@@ -102,6 +102,10 @@ const ICONS = {
 };
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+const DESCRIPTION = "MCP server to plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, shown on an interactive map.";
+// Image of link previews (Open Graph): the screenshot of the README, served by GitHub since link previews do not accept SVG
+const PREVIEW_IMAGE = "https://raw.githubusercontent.com/vemonet/openroute-mcp/main/docs/screenshot.png";
+
 /** HTML page describing the server: endpoint, install links, what it does and what it records. */
 export function landingPage(origin: string, version: string): string {
   const mcpUrl = `${origin}/mcp`;
@@ -117,7 +121,15 @@ export function landingPage(origin: string, version: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenRoute MCP</title>
-<meta name="description" content="MCP server to plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, shown on an interactive map.">
+<meta name="description" content="${DESCRIPTION}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OpenRoute MCP">
+<meta property="og:title" content="OpenRoute MCP">
+<meta property="og:description" content="${DESCRIPTION}">
+<meta property="og:url" content="${origin}/">
+<meta property="og:image" content="${PREVIEW_IMAGE}">
+<meta property="og:image:alt" content="A hiking route shown on the interactive map of OpenRoute MCP">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>${STYLE}</style>
 </head>

@@ -227,7 +227,7 @@ ${feature(
     ["What is at 46.0207, 7.7491?", "get_coordinates_object"],
     ["Show the restaurants and supermarkets around Zermatt station", "search_pois"],
     ["Find the mountain huts and viewpoints around Grindelwald", "search_osm_features"],
-    ["Where can I refill water along this route?", "search_along_route"],
+    ["Where can I refill water along a hike from Zinal to the Cabane du Grand Mountet?", "search_along_route"],
   ],
 )}
 ${feature(
@@ -235,7 +235,7 @@ ${feature(
   "Create routes",
   'Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration and elevation profile. In clients supporting <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a>, the route is shown on an interactive map where you can drag the stops, change the route type and download the GPX file.',
   [
-    ["Plan a hike from Zinal to the Cabane du Grand Mountet and back", "create_route_from_to"],
+    ["Plan a nice biking route to go from Lausanne to Montreux", "create_route_from_to"],
     ["Which waymarked hiking trails go through Kandersteg?", "search_known_routes"],
   ],
 )}
@@ -246,7 +246,7 @@ ${feature(
   "weather",
   "Check the weather",
   'Current conditions and forecast at the start, the end or the high points of a route, from <a href="https://open-meteo.com">Open-Meteo</a>.',
-  [["What will the weather be this weekend at the start and at the pass of this route?", "get_weather_forecast"]],
+  [["What will the weather be this weekend in Zinal and at the Cabane du Grand Mountet?", "get_weather_forecast"]],
 )}
 </ul>
 

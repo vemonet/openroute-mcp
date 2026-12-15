@@ -124,7 +124,7 @@ export function landingPage(origin: string, version: string): string {
 <body>
 <main>
 <header><img src="/icon.svg" alt=""><h1>OpenRoute MCP</h1></header>
-<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI assistants plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap.</p>
+<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI assistants plan hiking, biking or driving routes with <a href="https://heigit.org/smart-mobility/#openrouteservice">OpenRouteService</a> and <a href="https://www.openstreetmap.org">OpenStreetMap</a>.</p>
 
 <h2>Connect</h2>
 <p>Add this URL as a remote MCP server (streamable HTTP) in your client:</p>
@@ -133,10 +133,10 @@ export function landingPage(origin: string, version: string): string {
 
 <h2>What it can do</h2>
 <ul class="features">
-<li>${icon("search")}<div><strong>Search the map</strong><span>Addresses and place names, and drinking water, huts, viewpoints or other OpenStreetMap features in an area or along a route.</span></div></li>
+<li>${icon("search")}<div><strong>Search the map</strong><span>Addresses and place names, and drinking water, huts, viewpoints or other OpenStreetMap features in an area or along a route, through the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>.</span></div></li>
 <li>${icon("route")}<div><strong>Create routes</strong><span>Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration and elevation profile. In clients supporting <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a>, the route is shown on an interactive map where you can drag the stops, change the route type and download the GPX file.</span></div></li>
 <li>${icon("clock")}<div><strong>Reachable areas</strong><span>How far you can get on foot, by bike or by car within a given time or distance.</span></div></li>
-<li>${icon("weather")}<div><strong>Check the weather</strong><span>Current conditions and forecast at the start, the end or the high points of a route.</span></div></li>
+<li>${icon("weather")}<div><strong>Check the weather</strong><span>Current conditions and forecast at the start, the end or the high points of a route, from <a href="https://open-meteo.com">Open-Meteo</a>.</span></div></li>
 </ul>
 
 <h2>Good to know</h2>
@@ -144,11 +144,11 @@ export function landingPage(origin: string, version: string): string {
 <li>${icon("warning")}<div>Routes are informative only: always check them against official maps and current conditions.</div></li>
 <li>${icon("key")}<div>The server uses a shared OpenRouteService key with limited quotas. Send your own in the <code>${API_KEY_HEADER}</code> header to use your quota.</div></li>
 <li>${icon("shield")}<div>Requests are counted anonymously (tool name and a monthly rotating visitor ID). No IP address, coordinates, search text or API key is stored.</div></li>
-<li>${icon("globe")}<div>Your searches are sent to <a href="https://openrouteservice.org">OpenRouteService</a>, the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>, <a href="https://open-meteo.com">Open-Meteo</a> and, in Switzerland, the <a href="https://api3.geo.admin.ch">Swiss geo API</a> to compute the results.</div></li>
+<li>${icon("globe")}<div>Your searches are sent to <a href="https://heigit.org/smart-mobility/#openrouteservice">OpenRouteService</a>, the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>, <a href="https://open-meteo.com">Open-Meteo</a> and, in Switzerland, the <a href="https://api3.geo.admin.ch">Swiss geo API</a> to compute the results.</div></li>
 </ul>
 
 <footer>Version ${version} · <a href="${REPO_URL}">Source code and documentation</a> · Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</footer>
 </main>
 </body>
-</html>`;
+</html>`.replaceAll('<a href="http', '<a target="_blank" rel="noopener noreferrer" href="http');
 }

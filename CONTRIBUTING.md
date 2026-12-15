@@ -95,3 +95,18 @@ mcp-publisher publish
 ```
 
 The registry refuses a version that is already published.
+
+The name `io.github.vemonet/openroute-mcp` is verified through the GitHub login. To publish under a name tied to the domain of the server instead (`dev.workers.vemonet.openroute/openroute-mcp`), the registry checks a public key served by the worker:
+
+```sh
+# Key pair, kept out of the repository (needs OpenSSL 3 or later, not the LibreSSL of macOS)
+mkdir -p ~/.config/mcp-registry
+openssl genpkey -algorithm Ed25519 -out ~/.config/mcp-registry/openroute.pem
+# Deploy with the proof served at /.well-known/mcp-registry-auth
+MCP_REGISTRY_AUTH="v=MCPv1; k=ed25519; p=$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -pubout -outform DER | tail -c 32 | base64)" npm run deploy
+# Log in with the private key, then publish
+MCP_PRIVATE_KEY="$(openssl pkey -in ~/.config/mcp-registry/openroute.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" mcp-publisher login http --domain openroute.vemonet.workers.dev
+mcp-publisher publish
+```
+
+`MCP_REGISTRY_AUTH` has to be set on every deploy, otherwise the proof is removed and the next login fails.

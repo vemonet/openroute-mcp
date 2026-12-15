@@ -34,7 +34,8 @@ const handler = createMcpHandler(
 );
 
 export default {
-  fetch(request, _env, ctx) {
+  // The return type is explicit: `env` is typed from cloudflare.config.ts, which imports this module
+  fetch(request, _env, ctx): Response | Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/mcp") {
       // Count usage in the background. The salt of visitor IDs is the API key secret: nothing else to configure.
@@ -56,6 +57,10 @@ export default {
     }
     if (url.pathname === "/icon.svg") {
       return new Response(iconSvg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" } });
+    }
+    // Public key proving to the MCP registry that the publisher of the server controls this domain
+    if (url.pathname === "/.well-known/mcp-registry-auth" && env.MCP_REGISTRY_AUTH) {
+      return new Response(env.MCP_REGISTRY_AUTH, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
     return new Response("Not found", { status: 404 });
   },

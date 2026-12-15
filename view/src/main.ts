@@ -29,6 +29,32 @@ const ROUTE_LABELS: Record<RouteType, string> = {
   "driving-hgv": "Truck",
   wheelchair: "Wheelchair",
 };
+// Line icons of the route types, as the content of a 24x24 SVG. The three unpowered bikes share one icon.
+const BIKE_ICON =
+  '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>';
+const ROUTE_ICONS: Record<RouteType, string> = {
+  "foot-hiking": '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  "foot-walking":
+    '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.800 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+  "cycling-mountain": BIKE_ICON,
+  "cycling-regular": BIKE_ICON,
+  "cycling-road": BIKE_ICON,
+  "cycling-electric":
+    '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  "driving-car":
+    '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.900A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  "driving-hgv":
+    '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.650a1 1 0 0 0-.22-.624l-3.480-4.350A1 1 0 0 0 17.520 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  wheelchair:
+    '<circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.500 3-2.360 3.500"/><path d="M4.240 14.500a5 5 0 0 0 6.880 6"/><path d="M13.760 17.500a5 5 0 0 0-6.880-6"/>',
+};
+// Line icons of the statistics, as the content of a 24x24 SVG
+const STAT_ICONS = {
+  distance: '<path d="m18 8 4 4-4 4"/><path d="M2 12h20"/><path d="m6 8-4 4 4 4"/>',
+  duration: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  up: '<path d="M16 7h6v6"/><path d="m22 7-8.500 8.500-5-5L2 17"/>',
+  down: '<path d="M16 17h6v-6"/><path d="m22 17-8.500-8.500-5 5L2 7"/>',
+};
 const AREA_COLORS = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#ca8a04", "#059669"];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -46,7 +72,12 @@ const reverseBtn = $<HTMLButtonElement>("reverse");
 const downloadBtn = $<HTMLButtonElement>("download");
 const fullscreenBtn = $<HTMLButtonElement>("fullscreen");
 
-for (const type of Object.keys(ROUTE_LABELS) as RouteType[]) routeTypeEl.add(new Option(ROUTE_LABELS[type], type));
+// Entries of the route type dropdown, with an icon in browsers supporting customizable selects (others only show the text)
+for (const type of Object.keys(ROUTE_LABELS) as RouteType[]) {
+  const option = new Option("", type);
+  option.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ROUTE_ICONS[type]}</svg><span>${ROUTE_LABELS[type]}</span>`;
+  routeTypeEl.add(option);
+}
 
 const node = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) => {
   const e = document.createElement(tag);
@@ -137,10 +168,16 @@ function setStatus(message: string, options: { error?: boolean; timeout?: number
   if (options.timeout) statusTimer = setTimeout(() => setStatus(""), options.timeout);
 }
 
-function setStats(items: { label: string; value: string; color?: string }[]) {
+function setStats(items: { label: string; value: string; color?: string; icon?: keyof typeof STAT_ICONS }[]) {
   statsEl.replaceChildren(
-    ...items.map(({ label, value, color }) => {
+    ...items.map(({ label, value, color, icon }) => {
       const stat = node("span", undefined, "stat");
+      if (icon) {
+        stat.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${STAT_ICONS[icon]}</svg>`;
+        stat.title = label;
+        stat.append(node("b", value));
+        return stat;
+      }
       if (color) {
         const swatch = node("span", undefined, "swatch");
         swatch.style.background = color;
@@ -245,10 +282,10 @@ function renderRoute(route: RouteData, fit: boolean) {
   routeTypeEl.value = route.route_type;
   setRouteControls(true);
   setStats([
-    { label: "", value: formatDistance(route.distance) },
-    { label: "", value: formatDuration(route.duration) },
-    ...(route.ascent !== undefined ? [{ label: "up", value: `${Math.round(route.ascent)} m` }] : []),
-    ...(route.descent !== undefined ? [{ label: "down", value: `${Math.round(route.descent)} m` }] : []),
+    { label: "Distance", value: formatDistance(route.distance), icon: "distance" },
+    { label: "Duration", value: formatDuration(route.duration), icon: "duration" },
+    ...(route.ascent !== undefined ? [{ label: "Ascent", value: `${Math.round(route.ascent)} m`, icon: "up" as const }] : []),
+    ...(route.descent !== undefined ? [{ label: "Descent", value: `${Math.round(route.descent)} m`, icon: "down" as const }] : []),
   ]);
 
   const distances = cumulativeDistances(route.coordinates);
@@ -274,7 +311,7 @@ function renderRoute(route: RouteData, fit: boolean) {
     }),
   );
   directionsEl.hidden = route.steps.length === 0;
-  directionsEl.querySelector("summary")!.textContent = `Directions (${route.steps.length} steps)`;
+  directionsEl.querySelector("summary span")!.textContent = `Directions (${route.steps.length} steps)`;
 }
 
 let redrawElevation: (() => void) | undefined;
@@ -333,8 +370,9 @@ reverseBtn.addEventListener("click", () => {
 downloadBtn.addEventListener("click", async () => {
   if (current?.kind !== "route" || !host) return;
   const ok = await host.download(`${current.route_type}-route.gpx`, "application/gpx+xml", routeToGpx(current));
-  downloadBtn.textContent = ok ? "Saved" : "Failed";
-  setTimeout(() => (downloadBtn.textContent = "GPX"), 2000);
+  const label = downloadBtn.querySelector("span")!;
+  label.textContent = ok ? "Saved" : "Failed";
+  setTimeout(() => (label.textContent = "GPX"), 2000);
 });
 fullscreenBtn.addEventListener("click", () => void host?.toggleFullscreen?.());
 
@@ -500,7 +538,7 @@ function renderFeatures(data: FeaturesData) {
   itemsEl.replaceChildren(...items);
   listEl.hidden = items.length === 0;
   listEl.open = items.length > 0 && items.length <= 12;
-  listEl.querySelector("summary")!.textContent = `${data.title} (${items.length})`;
+  listEl.querySelector("summary span")!.textContent = `${data.title} (${items.length})`;
   setStats([
     { label: items.length === 1 ? "result" : "results", value: String(items.length) },
     ...(data.route ? [{ label: "route", value: formatDistance(data.route.distance) }] : []),
@@ -533,9 +571,8 @@ function applyHostContext(ctx: McpUiHostContext) {
   if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
   if (ctx.availableDisplayModes) fullscreenBtn.hidden = !ctx.availableDisplayModes.includes("fullscreen");
   if (ctx.displayMode) {
-    const fullscreen = ctx.displayMode === "fullscreen";
-    appEl.classList.toggle("fullscreen", fullscreen);
-    fullscreenBtn.textContent = fullscreen ? "Collapse" : "Expand";
+    // The icon of the fullscreen button follows this class
+    appEl.classList.toggle("fullscreen", ctx.displayMode === "fullscreen");
   }
   if (ctx.safeAreaInsets) {
     const { top, right, bottom, left } = ctx.safeAreaInsets;
@@ -644,7 +681,7 @@ if (import.meta.env.DEV && window.parent === window) {
   void import("./demo").then(({ demoHost, demoData }) => {
     host = { ...demoHost, download: async (...args) => browserDownload(...args) };
     fullscreenBtn.hidden = false;
-    fullscreenBtn.onclick = () => (fullscreenBtn.textContent = appEl.classList.toggle("fullscreen") ? "Collapse" : "Expand");
+    fullscreenBtn.onclick = () => appEl.classList.toggle("fullscreen");
     render(demoData(new URLSearchParams(location.search).get("demo") ?? "route"));
   });
 } else {

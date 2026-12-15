@@ -8,12 +8,45 @@
   <body>
     <main id="app">
       <header id="toolbar">
-        <select id="route-type" aria-label="Route type" hidden></select>
+        <label class="select">
+          <select id="route-type" aria-label="Route type" hidden>
+            <!-- Shows the selected entry with its icon, in browsers supporting customizable selects -->
+            <button><selectedcontent></selectedcontent></button>
+          </select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
         <div id="stats" aria-live="polite"></div>
         <div id="actions">
-          <button id="reverse" type="button" title="Reverse the route direction" hidden>Reverse</button>
-          <button id="download" type="button" title="Download the route as a GPX file" hidden>GPX</button>
-          <button id="fullscreen" type="button" title="Toggle fullscreen" hidden>Expand</button>
+          <button id="reverse" class="icon" type="button" title="Reverse the route direction" aria-label="Reverse the route direction" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 3 4 7l4 4" />
+              <path d="M4 7h16" />
+              <path d="m16 21 4-4-4-4" />
+              <path d="M20 17H4" />
+            </svg>
+          </button>
+          <button id="download" type="button" title="Download the route as a GPX file" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V3" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+            <span>GPX</span>
+          </button>
+          <button id="fullscreen" class="icon" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="expand">
+              <path d="M15 3h6v6" />
+              <path d="m21 3-7 7" />
+              <path d="m3 21 7-7" />
+              <path d="M9 21H3v-6" />
+            </svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="collapse">
+              <path d="m14 10 7-7" />
+              <path d="M20 10h-6V4" />
+              <path d="m3 21 7-7" />
+              <path d="M4 14h6v6" />
+            </svg>
+          </button>
         </div>
       </header>
       <div id="map-wrap">
@@ -23,11 +56,15 @@
       </div>
       <section id="elevation" aria-label="Elevation profile" hidden></section>
       <details id="list" hidden>
-        <summary>Results</summary>
+        <summary>
+          <span>Results</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
         <ol id="items"></ol>
       </details>
       <details id="directions" hidden>
-        <summary>Directions</summary>
+        <summary>
+          <span>Directions</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
         <ol id="steps"></ol>
       </details>
     </main>

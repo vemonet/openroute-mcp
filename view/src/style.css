@@ -16,6 +16,11 @@
   box-sizing: border-box;
 }
 
+/* Controls are shown and hidden with the hidden attribute, which must win over their display rules */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -46,7 +51,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 14px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
 }
@@ -54,12 +59,15 @@ body {
 #stats {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 14px;
+  align-items: center;
+  gap: 4px 16px;
   flex: 1 1 190px;
 }
 
 .stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
   color: var(--fg-2);
 }
@@ -67,8 +75,12 @@ body {
 .stat b {
   color: var(--fg);
   font-weight: var(--font-weight-semibold, 600);
-  font-size: 1.1em;
   font-variant-numeric: tabular-nums;
+}
+
+.stat svg {
+  width: 15px;
+  height: 15px;
 }
 
 .swatch {
@@ -76,42 +88,181 @@ body {
   width: 10px;
   height: 10px;
   border-radius: 3px;
-  margin-right: 5px;
 }
 
 #actions {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
 }
 
+/* Line icons, drawn with the text colour. Scoped: the map and the elevation profile are SVG too. */
+button svg,
+.select svg,
+.stat svg,
+summary svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Buttons are flat until hovered, the select keeps a light background to read as a field */
 button,
 select {
   font: inherit;
+  font-weight: var(--font-weight-medium, 500);
   color: var(--fg);
-  background: var(--bg-2);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: 0;
   border-radius: var(--radius);
-  padding: 5px 10px;
-  min-height: 32px;
+  height: 32px;
   cursor: pointer;
+  transition: background 0.12s;
 }
 
-button:hover,
-select:hover {
-  border-color: var(--fg-2);
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+button.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+button:hover:not(:disabled) {
+  background: var(--bg-2);
+}
+
+button:active:not(:disabled) {
+  background: var(--border);
+}
+
+.select {
+  position: relative;
+  display: inline-flex;
+}
+
+.select:has(select[hidden]) {
+  display: none;
+}
+
+.select select {
+  appearance: none;
+  padding: 0 30px 0 12px;
+  background: var(--bg-2);
+}
+
+.select select:hover:not(:disabled) {
+  background: var(--border);
+}
+
+.select > svg {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 14px;
+  height: 14px;
+  color: var(--fg-2);
+  pointer-events: none;
+}
+
+/* Customizable select (Chromium based hosts): entries with an icon in a floating card. Other browsers keep the native list. */
+@supports (appearance: base-select) {
+  .select select,
+  .select select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select select {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .select select::picker-icon {
+    display: none;
+  }
+
+  selectedcontent,
+  .select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .select select::picker(select) {
+    margin-top: 4px;
+    padding: 4px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--fg);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.08),
+      0 6px 20px rgb(0 0 0 / 0.22);
+  }
+
+  .select option {
+    padding: 6px 28px 6px 10px;
+    border-radius: 6px;
+    font-weight: var(--font-weight-normal, 400);
+    cursor: pointer;
+  }
+
+  .select option svg {
+    color: var(--fg-2);
+  }
+
+  .select option:hover,
+  .select option:focus-visible {
+    background: var(--bg-2);
+    outline: none;
+  }
+
+  .select option:checked {
+    font-weight: var(--font-weight-semibold, 600);
+  }
+
+  .select option:checked svg {
+    color: var(--route);
+  }
+
+  .select option::checkmark {
+    display: none;
+  }
 }
 
 button:focus-visible,
-select:focus-visible {
+select:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--route);
   outline-offset: 1px;
 }
 
 button:disabled,
 select:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: progress;
+}
+
+/* The fullscreen button shows the icon of what a click does */
+#fullscreen .collapse,
+#app.fullscreen #fullscreen .expand {
+  display: none;
+}
+
+#app.fullscreen #fullscreen .collapse {
+  display: block;
 }
 
 /* Map */
@@ -217,6 +368,108 @@ select:disabled {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
 }
 
+/* Leaflet controls, restyled as floating cards following the theme */
+
+.leaflet-touch .leaflet-bar,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-bar,
+.leaflet-control-layers {
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 10px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+}
+
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: 34px;
+  height: 34px;
+  line-height: 32px;
+  font-size: 20px;
+  font-weight: 400;
+  background: var(--bg);
+  color: var(--fg);
+  border-bottom: 1px solid var(--border);
+}
+
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+
+.leaflet-bar a.leaflet-disabled {
+  background: var(--bg);
+  color: var(--fg-2);
+  opacity: 0.5;
+}
+
+/* Layers button: a line icon drawn with a mask, to take the text colour */
+.leaflet-touch .leaflet-control-layers-toggle,
+.leaflet-control-layers-toggle {
+  width: 34px;
+  height: 34px;
+  background: var(--fg);
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 2.200a2 2 0 0 0-1.600 0L2.600 6.100a1 1 0 0 0 0 1.800l8.600 3.900a2 2 0 0 0 1.600 0l8.600-3.900a1 1 0 0 0 0-1.800z"/><path d="m2 12 9.200 4.200a2 2 0 0 0 1.600 0L22 12"/><path d="m2 17 9.200 4.200a2 2 0 0 0 1.600 0L22 17"/></svg>')
+    center / 18px no-repeat;
+}
+
+.leaflet-control-layers-expanded {
+  padding: 6px;
+}
+
+.leaflet-control-layers-list {
+  font: inherit;
+  font-size: 13px;
+}
+
+.leaflet-control-layers label {
+  padding: 5px 10px 5px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.leaflet-control-layers label:hover {
+  background: var(--bg-2);
+}
+
+.leaflet-control-layers label span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.leaflet-control-layers-selector {
+  margin: 0;
+  top: 0;
+  accent-color: var(--route);
+}
+
+.leaflet-control-scale-line {
+  border: 0;
+  border-bottom: 2px solid rgb(0 0 0 / 0.55);
+  background: rgb(255 255 255 / 0.7);
+  border-radius: 4px 4px 0 0;
+  padding: 0 6px;
+  font-size: 11px;
+  color: #222;
+  text-shadow: none;
+}
+
+.leaflet-control-attribution {
+  border-radius: 6px 0 0 0;
+  font-size: 10px;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.22);
+}
+
 .leaflet-container a {
   color: var(--route);
 }
@@ -236,10 +489,14 @@ select:disabled {
 }
 
 .leaflet-popup-content button {
-  margin-top: 6px;
+  margin-top: 8px;
+  height: 28px;
   color: #1a1a18;
-  background: #f4f4f2;
-  border-color: #dcdad4;
+  background: #f0efec;
+}
+
+.leaflet-popup-content button:hover:not(:disabled) {
+  background: #e3e1dc;
 }
 
 /* Elevation profile */
@@ -318,34 +575,75 @@ select:disabled {
 
 #directions summary,
 #list summary {
-  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
   cursor: pointer;
   color: var(--fg-2);
+  font-weight: var(--font-weight-medium, 500);
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:hover {
+  color: var(--fg);
+}
+
+summary svg {
+  transition: rotate 0.15s;
+}
+
+details[open] summary svg {
+  rotate: 180deg;
 }
 
 #steps,
 #items {
   margin: 0;
-  padding: 0 10px 8px 34px;
+  padding: 0 6px 8px;
   max-height: 220px;
   overflow-y: auto;
+  list-style: none;
+  counter-reset: item;
 }
 
 #steps li,
 #items li {
-  padding: 3px 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 6px;
   cursor: pointer;
+  counter-increment: item;
+}
+
+/* Numbers in a fixed column, lighter than the text */
+#steps li::before,
+#items li::before {
+  content: counter(item);
+  flex: none;
+  min-width: 18px;
+  text-align: right;
+  color: var(--fg-2);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
 }
 
 #steps li:hover,
 #items li:hover {
-  color: var(--route);
+  background: var(--bg-2);
 }
 
 #steps small,
 #items small {
   color: var(--fg-2);
-  margin-left: 6px;
+  margin-left: auto;
+  padding-left: 8px;
   white-space: nowrap;
 }
 

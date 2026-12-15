@@ -7,6 +7,7 @@ Requirements: Node.js 22.23 or later. The project uses the Cloudflare [`cf` CLI]
 ```sh
 npm i
 echo "OPENROUTESERVICE_API_KEY=YOUR_API_KEY" > .dev.vars
+npx cf auth login
 ```
 
 Login to [account.heigit.org/manage/key](https://account.heigit.org/manage/key) with GitHub, get an API key, and put it in `.dev.vars`.

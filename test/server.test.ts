@@ -10,7 +10,7 @@ async function connect(routes: Parameters<typeof stubFetch>[0], key?: string) {
   const stub = stubFetch(routes);
   const server = createServer({
     ors: withUserKey({ apiUrl: "https://ors.test", apiKey: "k", fetch: stub.fetcher }, key),
-    overpass: { apiUrl: "https://overpass.test/api/interpreter", fetch: stub.fetcher },
+    overpass: { apiUrls: ["https://overpass.test/api/interpreter"], fetch: stub.fetcher },
     mapHtml: "<html>map</html>",
   });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

@@ -1,17 +1,36 @@
 // OpenStreetMap queries through the Overpass API: https://wiki.openstreetmap.org/wiki/Overpass_API
 // The public instances need no API key, see their usage policy (about 10 000 queries per day).
+import { overlapsSwitzerland } from "./swiss";
 import type { LonLat, MapFeature } from "./types";
 
-export const DEFAULT_OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+/** Public instances tried in this order, the next one is used when one is down, overloaded or rate limiting. */
+export const DEFAULT_OVERPASS_URLS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.osm.ch/api/interpreter",
+];
+
+/**
+ * Instances holding the data of one region only, with the test telling if a bounding box touches this region.
+ * They are skipped for other areas, and their empty results are not trusted: the area could be out of their extract.
+ */
+const REGIONAL_INSTANCES: Record<string, (bbox: [LonLat, LonLat]) => boolean> = {
+  "https://overpass.osm.ch/api/interpreter": overlapsSwitzerland,
+};
 
 export interface OverpassConfig {
-  /** Full URL of the interpreter endpoint */
-  apiUrl: string;
+  /** Full URLs of the interpreter endpoints, tried in order */
+  apiUrls: string[];
   fetch?: typeof fetch;
 }
 
+/** `OVERPASS_API_URL` is one URL or several separated by commas. */
 export function overpassConfigFromEnv(env: { OVERPASS_API_URL?: string }): OverpassConfig {
-  return { apiUrl: env.OVERPASS_API_URL?.trim() || DEFAULT_OVERPASS_URL };
+  const urls = (env.OVERPASS_API_URL ?? "")
+    .split(",")
+    .map((url) => url.trim())
+    .filter(Boolean);
+  return { apiUrls: urls.length ? urls : DEFAULT_OVERPASS_URLS };
 }
 
 /** Ready-made tag filters for common needs when planning an outing. */
@@ -97,10 +116,28 @@ interface OverpassElement {
   members?: { type: string; geometry?: ({ lat: number; lon: number } | null)[] }[];
 }
 
-async function query(config: OverpassConfig, ql: string): Promise<OverpassElement[]> {
+/** Run the query on the first instance that answers. `bbox` is the area searched, to pick the regional instances. */
+async function query(config: OverpassConfig, ql: string, bbox: [LonLat, LonLat]): Promise<OverpassElement[]> {
+  let firstError: unknown;
+  for (const apiUrl of config.apiUrls) {
+    const inRegion = REGIONAL_INSTANCES[apiUrl];
+    if (inRegion && !inRegion(bbox)) continue;
+    try {
+      const elements = await queryInstance(config, apiUrl, ql);
+      if (elements.length || !inRegion) return elements;
+    } catch (e) {
+      firstError ??= e;
+    }
+  }
+  // All failed: report the error of the preferred instance
+  if (firstError) throw firstError;
+  return [];
+}
+
+async function queryInstance(config: OverpassConfig, apiUrl: string, ql: string): Promise<OverpassElement[]> {
   let response: Response;
   try {
-    response = await (config.fetch ?? fetch)(config.apiUrl, {
+    response = await (config.fetch ?? fetch)(apiUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
@@ -108,13 +145,13 @@ async function query(config: OverpassConfig, ql: string): Promise<OverpassElemen
         "User-Agent": "openroute-mcp (https://github.com/vemonet/openroute-mcp)",
       },
       body: `data=${encodeURIComponent(ql)}`,
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(20_000),
     });
   } catch (e) {
-    throw new Error(`Could not reach the Overpass API at ${config.apiUrl}: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`Could not reach the Overpass API at ${apiUrl}: ${e instanceof Error ? e.message : String(e)}`);
   }
   const text = await response.text();
-  if (response.status === 429 || response.status === 504) {
+  if ([429, 502, 503, 504].includes(response.status)) {
     throw new Error(`The Overpass API is busy or rate limiting (${response.status}), try again in a moment or search a smaller area`);
   }
   if (!response.ok)
@@ -191,7 +228,7 @@ export async function searchFeatures(config: OverpassConfig, area: Area, tags: s
   if (!tags.length) throw new Error("Provide at least one category or tag filter");
   const where = areaFilter(area);
   const statements = tags.map((tag) => `nwr${tagFilter(tag)}${where};`).join("");
-  const elements = await query(config, `[out:json][timeout:25];(${statements});out center tags ${limit};`);
+  const elements = await query(config, `[out:json][timeout:25];(${statements});out center tags ${limit};`, areaBbox(area));
   return elements.map(toPlace).filter((f): f is MapFeature => !!f);
 }
 
@@ -210,7 +247,7 @@ export async function searchRoutes(config: OverpassConfig, area: Area, kind: Osm
   const bbox = areaBbox(area);
   const clip = areaFilter({ bbox });
   const ql = `[out:json][timeout:25];relation["type"="route"]["route"~"^(${OSM_ROUTE_KINDS[kind]})$"]${areaFilter(area)};out geom${clip} ${limit};`;
-  const elements = await query(config, ql);
+  const elements = await query(config, ql, bbox);
   // Share a budget of points between routes to keep the response small
   const budget = Math.max(40, Math.floor(3000 / Math.max(1, elements.length)));
   return elements.map((element): MapFeature => {

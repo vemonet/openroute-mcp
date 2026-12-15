@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { recordUsage, usageEvents, visitorId } from "../src/analytics";
 import { routeToGpx } from "../src/gpx";
 import { DEFAULT_API_URL, OrsError, directions, geocodeSearch, isochrones, orsConfigFromEnv, pois } from "../src/ors";
-import { areaBbox, overpassConfigFromEnv, tagFilter } from "../src/overpass";
+import { areaBbox, overpassConfigFromEnv, searchFeatures, tagFilter } from "../src/overpass";
 import { geometryLines } from "../src/swiss";
 import { directionsResponse, geocodeResponse, isochronesResponse, poisResponse, stubFetch } from "./fixtures";
 
@@ -135,11 +135,37 @@ describe("helpers", () => {
 });
 
 describe("overpass", () => {
-  it("defaults to the public instance, which needs no key", () => {
-    expect(overpassConfigFromEnv({})).toEqual({ apiUrl: "https://overpass-api.de/api/interpreter" });
-    expect(overpassConfigFromEnv({ OVERPASS_API_URL: "https://overpass.example.org/KEY/api/interpreter" }).apiUrl).toBe(
-      "https://overpass.example.org/KEY/api/interpreter",
-    );
+  it("defaults to the public instances, which need no key", () => {
+    expect(overpassConfigFromEnv({}).apiUrls[0]).toBe("https://overpass-api.de/api/interpreter");
+    expect(overpassConfigFromEnv({ OVERPASS_API_URL: " " }).apiUrls.length).toBeGreaterThan(1);
+    expect(overpassConfigFromEnv({ OVERPASS_API_URL: "https://a.example.org/api/interpreter, https://b.example.org/api/interpreter" }).apiUrls).toEqual([
+      "https://a.example.org/api/interpreter",
+      "https://b.example.org/api/interpreter",
+    ]);
+  });
+
+  it("falls back to the next instance when one fails", async () => {
+    const hut = { type: "node", id: 1, lat: 46.6, lon: 8, tags: { name: "Hut", tourism: "alpine_hut" } };
+    const called: string[] = [];
+    // The first instance is overloaded, the Swiss one only knows about Switzerland
+    const fetcher = (async (input: RequestInfo | URL) => {
+      const url = (input as URL).toString();
+      called.push(new URL(url).hostname);
+      if (url.includes("busy.test")) return new Response("queue is full", { status: 502 });
+      return Response.json({ elements: url.includes("osm.ch") ? [] : [hut] });
+    }) as typeof fetch;
+    const search = (apiUrls: string[], center: [number, number]) =>
+      searchFeatures({ apiUrls, fetch: fetcher }, { center, radius: 1000 }, ["tourism=alpine_hut"]);
+    const busy = "https://busy.test/api/interpreter";
+    const swiss = "https://overpass.osm.ch/api/interpreter";
+
+    expect(await search([busy, "https://ok.test/api/interpreter"], [8, 46.6])).toHaveLength(1);
+    expect(called).toEqual(["busy.test", "ok.test"]);
+    // An empty answer of a regional instance is not trusted, and it is not asked about other regions
+    await expect(search([busy, swiss], [8, 46.6])).rejects.toThrow("busy or rate limiting (502)");
+    called.length = 0;
+    await expect(search([busy, swiss], [2.35, 48.85])).rejects.toThrow("busy or rate limiting (502)");
+    expect(called).toEqual(["busy.test"]);
   });
 
   it("builds tag filters and rejects query injection", () => {

@@ -84,7 +84,17 @@ ul { list-style: none; margin: 0; padding: 0; }
 li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
 li svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .features { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
-.features li { padding: 14px 16px; }
+.features > li { display: block; }
+.features summary { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 14px 16px; cursor: pointer; list-style: none; border-radius: 10px; }
+.features summary::-webkit-details-marker { display: none; }
+.features summary:hover { background: color-mix(in srgb, var(--fg) 4%, transparent); }
+.features summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.features summary .chevron { width: 18px; height: 18px; padding: 0; margin-top: 9px; background: none; color: var(--muted); transition: transform 0.15s; }
+.features [open] > summary .chevron { transform: rotate(180deg); }
+.prompts { padding: 0 16px 14px 66px; }
+.prompts li { display: block; padding: 8px 12px; margin-top: 6px; border-radius: 8px; background: color-mix(in srgb, var(--fg) 5%, transparent); font-size: 15px; }
+.prompts code { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+@media (max-width: 520px) { .prompts { padding-left: 16px; } }
 .features li + li { border-top: 1px solid var(--line); }
 .features svg { width: 36px; height: 36px; padding: 8px; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .features strong { display: block; }
@@ -126,6 +136,19 @@ button.addEventListener("click", async () => {
   setTimeout(() => button.classList.remove("copied"), 2000);
 });
 `;
+const CHEVRON_ICON = '<path d="m6 9 6 6 6-6"/>';
+
+/** One row of "What it can do": click it to show an example prompt for each tool behind it. */
+function feature(name: keyof typeof ICONS, title: string, text: string, prompts: [prompt: string, tool: string][]): string {
+  const examples = prompts.map(([prompt, tool]) => `<li>${prompt}<code>${tool}</code></li>`).join("\n");
+  return `<li><details>
+<summary>${icon(name)}<div><strong>${title}</strong><span>${text}</span></div><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">${CHEVRON_ICON}</svg></summary>
+<ul class="prompts">
+${examples}
+</ul>
+</details></li>`;
+}
+
 const icon = (name: keyof typeof ICONS) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const DESCRIPTION = "MCP server to plan hiking, biking or driving routes with OpenRouteService and OpenStreetMap, shown on an interactive map.";
@@ -162,7 +185,7 @@ export function landingPage(origin: string, version: string): string {
 <body>
 <main>
 <header><img src="/icon.svg" alt=""><h1>OpenRoute MCP</h1></header>
-<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI assistants plan hiking, biking or driving routes with <a href="https://heigit.org/smart-mobility/#openrouteservice">OpenRouteService</a> and <a href="https://www.openstreetmap.org">OpenStreetMap</a>.</p>
+<p>A <a href="https://modelcontextprotocol.io">Model Context Protocol</a> server that lets AI agents plan hiking, biking or driving routes with <a href="https://heigit.org/smart-mobility/#openrouteservice">OpenRouteService</a> and <a href="https://www.openstreetmap.org">OpenStreetMap</a>.</p>
 
 <h2>Connect</h2>
 <p>Add this URL as a remote MCP server (streamable HTTP) in your client:</p>
@@ -177,10 +200,36 @@ export function landingPage(origin: string, version: string): string {
 
 <h2>What it can do</h2>
 <ul class="features">
-<li>${icon("search")}<div><strong>Search the map</strong><span>Addresses and place names, and drinking water, huts, viewpoints or other OpenStreetMap features in an area or along a route, through the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>.</span></div></li>
-<li>${icon("route")}<div><strong>Create routes</strong><span>Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration and elevation profile. In clients supporting <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a>, the route is shown on an interactive map where you can drag the stops, change the route type and download the GPX file.</span></div></li>
-<li>${icon("clock")}<div><strong>Reachable areas</strong><span>How far you can get on foot, by bike or by car within a given time or distance.</span></div></li>
-<li>${icon("weather")}<div><strong>Check the weather</strong><span>Current conditions and forecast at the start, the end or the high points of a route, from <a href="https://open-meteo.com">Open-Meteo</a>.</span></div></li>
+${feature(
+  "search",
+  "Search the map",
+  'Addresses and place names, and drinking water, huts, viewpoints or other OpenStreetMap features in an area or along a route, through the <a href="https://wiki.openstreetmap.org/wiki/Overpass_API">Overpass API</a>.',
+  [
+    ["Where is the Cabane de Moiry?", "search_location_coordinates"],
+    ["What is at 46.0207, 7.7491?", "get_coordinates_object"],
+    ["Show the restaurants and supermarkets around Zermatt station", "search_pois"],
+    ["Find the mountain huts and viewpoints around Grindelwald", "search_osm_features"],
+    ["Where can I refill water along this route?", "search_along_route"],
+  ],
+)}
+${feature(
+  "route",
+  "Create routes",
+  'Through any waypoints or along known waymarked hiking and cycling trails, with distance, duration and elevation profile. In clients supporting <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a>, the route is shown on an interactive map where you can drag the stops, change the route type and download the GPX file.',
+  [
+    ["Plan a hike from Zinal to the Cabane du Grand Mountet and back", "create_route_from_to"],
+    ["Which waymarked hiking trails go through Kandersteg?", "search_known_routes"],
+  ],
+)}
+${feature("clock", "Reachable areas", "How far you can get on foot, by bike or by car within a given time or distance.", [
+  ["How far can I get in 30 minutes by bike from Lausanne station?", "get_reachable_area"],
+])}
+${feature(
+  "weather",
+  "Check the weather",
+  'Current conditions and forecast at the start, the end or the high points of a route, from <a href="https://open-meteo.com">Open-Meteo</a>.',
+  [["What will the weather be this weekend at the start and at the pass of this route?", "get_weather_forecast"]],
+)}
 </ul>
 
 <h2>Good to know</h2>

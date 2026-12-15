@@ -27,7 +27,7 @@ export default defineConfig({
       USAGE: bindings.analyticsEngineDataset({ name: "openroute_mcp" }),
       // Services used, change them here or with environment variables when running cf dev or cf deploy
       OPENROUTESERVICE_API_URL: bindings.text(process.env.OPENROUTESERVICE_API_URL || "https://api.heigit.org/openrouteservice"),
-      OVERPASS_API_URL: bindings.text(process.env.OVERPASS_API_URL || "https://overpass-api.de/api/interpreter"),
+      OVERPASS_API_URL: bindings.text(process.env.OVERPASS_API_URL || ""),
       // Content of .mcpregistry_auth ("v=MCPv1; k=ed25519; p=<public key>"), served at /.well-known/mcp-registry-auth
       // Only needed to publish the server under a domain-based name
       MCP_REGISTRY_AUTH: bindings.text(process.env.MCP_REGISTRY_AUTH || registryAuth),

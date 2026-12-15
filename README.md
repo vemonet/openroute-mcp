@@ -4,6 +4,11 @@
 
 [![Tests](https://github.com/vemonet/openroute-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/vemonet/openroute-mcp/actions/workflows/test.yml)
 
+<a href="https://goose-docs.ai/extension/?url=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp&type=streamable_http&id=openroute&name=OpenRoute&description=Plan%20hiking%20and%20cycling%20routes%20with%20OpenRouteService"><img src="https://goose-docs.ai/img/extension-install-dark.svg" alt="Install in Goose" height="28"></a>
+<a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=OpenRoute&connectorUrl=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp"><img src="https://img.shields.io/badge/Claude-Add_connector-D97757?style=for-the-badge&logo=claude&logoColor=white" alt="Add to Claude" height="28"></a>
+<a href="#-connect-a-client"><img src="https://img.shields.io/badge/Codex-Setup-000000?style=for-the-badge" alt="Set up in Codex" height="28"></a>
+<a href="https://insiders.vscode.dev/redirect/mcp/install?name=openroute&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp%22%7D"><img src="https://img.shields.io/badge/VS_Code-Install-0098FF?style=for-the-badge" alt="Install in VS Code" height="28"></a>
+
 </div>
 
 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server to plan routes using the **[openrouteservice public API](https://heigit.org/smart-mobility/#openrouteservice)**, for activities such as hiking or mountain biking.
@@ -21,6 +26,8 @@ A public instance is available at **[https://openroute.vemonet.workers.dev/mcp](
 
 Use the `/mcp` URL of the Worker: `https://openroute.vemonet.workers.dev/mcp`
 
+The buttons at the top of this page install it in one click in VS Code, Cursor, Goose and Claude. To set it up by hand:
+
 In Claude: Settings > Connectors > Add custom connector.
 
 In VSCode `mcp.json`:
@@ -36,7 +43,7 @@ In VSCode `mcp.json`:
 }
 ```
 
-In Codex `.codex/config.toml`:
+In Codex, run `codex mcp add openroute --url https://openroute.vemonet.workers.dev/mcp`, or add to `.codex/config.toml`:
 
 ```toml
 [mcp_servers.openroute]
@@ -154,6 +161,11 @@ Login with GitHub to [openrouteservice.org](https://openrouteservice.org/) to ge
 npm i
 echo "OPENROUTESERVICE_API_KEY=YOUR_API_KEY" > .dev.vars
 npx cf auth login
+```
+
+To deploy to cloudflare run:
+
+```sh
 npm run deploy
 ```
 

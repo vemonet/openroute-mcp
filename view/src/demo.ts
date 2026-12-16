@@ -1,6 +1,6 @@
 // Sample data to preview the view without an MCP host (`npm run dev:view`).
 // Not included in the production build.
-import type { LonLat, LonLatEle, MapData, RouteData, RouteType } from "../../src/types";
+import type { LonLat, LonLatEle, MapFeature, MapViewData, RouteData, RouteType } from "../../src/types";
 
 /** Fake router: wiggly lines between stops with synthetic elevation. */
 function fakeRoute(routeType: RouteType, stops: LonLat[]): RouteData {
@@ -71,66 +71,65 @@ const POI_CATEGORIES = [
   "library",
 ];
 
-export function demoData(kind: string): MapData {
-  if (kind === "reachable_area") {
-    const ring = (r: number): LonLat[] =>
-      Array.from({ length: 40 }, (_, i) => [
-        6.63 + r * 1.4 * Math.cos(i / 6.2) * (1 + 0.2 * Math.sin(i)),
-        46.52 + r * Math.sin(i / 6.2) * (1 + 0.2 * Math.cos(i * 2)),
-      ]);
-    return {
-      kind: "reachable_area",
-      route_type: "cycling-regular",
-      range_type: "time",
-      areas: [600, 1200, 1800].map((value, i) => ({ value, group: 0, center: [6.63, 46.52], polygon: [ring(0.02 * (i + 1))], area: 4e6 * (i + 1) ** 2 })),
-    };
-  }
-  if (kind === "pois") {
-    return {
-      kind: "pois",
-      bbox: [
-        [6.6, 46.5],
-        [6.66, 46.54],
-      ],
-      pois: Array.from({ length: 16 }, (_, i) => ({
-        name: `Place ${i + 1}`,
-        categories: [POI_CATEGORIES[i % POI_CATEGORIES.length]!],
-        longitude: 6.6 + 0.06 * ((i * 0.37) % 1),
-        latitude: 46.5 + 0.04 * ((i * 0.61) % 1),
-        tags: { opening_hours: "Mo-Sa 08:00-18:00", website: "https://example.org" },
-      })),
-    };
-  }
-  if (kind === "features" || kind === "along") {
-    const route = fakeRoute("cycling-mountain", [
-      [6.9116, 46.4342],
-      [6.6314, 46.5204],
-    ]);
-    return {
-      kind: "features",
-      title: kind === "along" ? "Within 300 m of the route" : "Waymarked hiking routes",
-      ...(kind === "along" ? { route } : { around: { center: [6.78, 46.48], radius: 6000 } }),
-      features:
-        kind === "along"
-          ? [10, 30, 50, 70].map((i, n) => ({
-              name: n % 2 ? "Fontaine du Village" : "Drinking water",
-              category: "drinking water",
-              point: [route.coordinates[i]![0] + 0.002, route.coordinates[i]![1] + 0.001] as LonLat,
-              tags: { ele: "612", access: "yes" },
-              url: "https://www.openstreetmap.org/node/1",
-            }))
-          : ["Via Francigena", "Chemin du Vignoble", "Tour du Léman"].map((name, n) => ({
-              name,
-              category: ["international", "regional", "local"][n] + " hiking route",
-              lines: [Array.from({ length: 30 }, (_, i) => [6.72 + i * 0.004, 46.45 + n * 0.02 + Math.sin(i / 4 + n) * 0.008] as LonLat)],
-              tags: { ref: `${70 + n}`, distance: `${40 * (n + 1)} km` },
-              url: "https://www.openstreetmap.org/relation/1",
-            })),
-    };
-  }
-  return fakeRoute("foot-hiking", [
+const place = (name: string, category: string, point: LonLat): MapFeature => ({
+  name,
+  category: category.replaceAll("_", " "),
+  point,
+  tags: { opening_hours: "Mo-Sa 08:00-18:00" },
+  url: "https://www.openstreetmap.org/node/1",
+});
+
+/** Sample map: `?demo=route` (default), `places`, `area`, `trails`, or `all` for everything at once. */
+export function demoData(kind: string): MapViewData {
+  const all = kind === "all";
+  const route = fakeRoute("foot-hiking", [
     [6.9116, 46.4342],
-    [6.8424, 46.4626],
+    [6.78, 46.49],
     [6.6314, 46.5204],
   ]);
+  const places = POI_CATEGORIES.map((category, i) =>
+    place(
+      `Place ${i + 1}`,
+      category,
+      all
+        ? [route.coordinates[i * 10 + 5]![0] + 0.004, route.coordinates[i * 10 + 5]![1] + 0.003]
+        : [6.6 + 0.06 * ((i * 0.37) % 1), 46.5 + 0.04 * ((i * 0.61) % 1)],
+    ),
+  );
+  const trails = ["Via Francigena", "Chemin du Vignoble", "Tour du Léman"].map((name, n): MapFeature => ({
+    name,
+    category: ["international", "regional", "local"][n] + " hiking route",
+    lines: [Array.from({ length: 30 }, (_, i) => [6.72 + i * 0.004, 46.45 + n * 0.02 + Math.sin(i / 4 + n) * 0.008] as LonLat)],
+    tags: { ref: `${70 + n}`, distance: `${40 * (n + 1)} km` },
+    url: "https://www.openstreetmap.org/relation/1",
+  }));
+  const center: LonLat = [6.6323, 46.5197];
+  const ring = (radius: number): LonLat[] =>
+    Array.from({ length: 40 }, (_, i) => [center[0] + radius * 1.4 * Math.cos((i / 40) * 2 * Math.PI), center[1] + radius * Math.sin((i / 40) * 2 * Math.PI)]);
+  const area = {
+    kind: "reachable_area" as const,
+    route_type: "cycling-regular" as const,
+    range_type: "time" as const,
+    areas: [600, 1200].map((value, n) => ({ value, group: 0, center, polygon: [ring(0.02 * (n + 1))], area: 4e6 * (n + 1) ** 2 })),
+  };
+  return {
+    kind: "map",
+    ...(all ? { title: "Along the hike" } : {}),
+    routes:
+      kind === "route" || all
+        ? [
+            route,
+            ...(all
+              ? [
+                  fakeRoute("cycling-regular", [
+                    [6.85, 46.46],
+                    [6.7, 46.53],
+                  ]),
+                ]
+              : []),
+          ]
+        : [],
+    areas: kind === "area" || all ? [area] : [],
+    features: [...(kind === "trails" || all ? trails : []), ...(kind === "places" || all ? places : [])],
+  };
 }

@@ -4,11 +4,9 @@ import "leaflet/dist/leaflet.css";
 import { formatDistance, formatDuration } from "../../src/format";
 import { routeToGpx } from "../../src/gpx";
 import {
-  type FeaturesData,
   type LonLat,
-  type MapData,
   type MapFeature,
-  type PoisData,
+  type MapViewData,
   ROUTE_TOOL,
   ROUTE_TYPES,
   type ReachableAreaData,
@@ -156,7 +154,9 @@ document.addEventListener("click", (event) => {
 
 // --- State
 
-let current: MapData | undefined;
+let current: MapViewData | undefined;
+/** The route the controls, the elevation profile and the directions apply to */
+const mainRoute = () => current?.routes[0];
 let busy = false;
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -167,7 +167,9 @@ function setStatus(message: string, options: { error?: boolean; timeout?: number
   if (options.timeout) statusTimer = setTimeout(() => setStatus(""), options.timeout);
 }
 
-function setStats(items: { label: string; value: string; color?: string; icon?: keyof typeof STAT_ICONS }[]) {
+type Stat = { label: string; value: string; color?: string; icon?: keyof typeof STAT_ICONS };
+
+function setStats(items: Stat[]) {
   statsEl.replaceChildren(
     ...items.map(({ label, value, color, icon }) => {
       const stat = node("span", undefined, "stat");
@@ -193,7 +195,6 @@ function setRouteControls(visible: boolean) {
   if (!visible) {
     elevationEl.hidden = directionsEl.hidden = hintEl.hidden = true;
   }
-  listEl.hidden = true;
 }
 
 function setBusy(value: boolean) {
@@ -248,14 +249,11 @@ function drawStops(route: RouteData, editable: boolean) {
   });
 }
 
-function renderRoute(route: RouteData, fit: boolean) {
-  current = route;
-  overlay.clearLayers();
-  cursorMarker.remove();
-  chooseBaseLayer(route.route_type);
+/** Draw the editable route, with its controls, elevation profile and directions. */
+function drawMainRoute(route: RouteData) {
   const points = route.coordinates.map(latLng);
   L.polyline(points, { color: "#fff", weight: 8, opacity: 0.9, interactive: false }).addTo(overlay);
-  const line = L.polyline(points, { color: "#2563eb", weight: 4.5, interactive: false }).addTo(overlay);
+  L.polyline(points, { color: "#2563eb", weight: 4.5, interactive: false }).addTo(overlay);
   // Wide transparent line to make the route easy to click
   const hit = L.polyline(points, { color: "#000", opacity: 0, weight: 24 }).addTo(overlay);
   hit.on("click", (event) => {
@@ -276,16 +274,9 @@ function renderRoute(route: RouteData, fit: boolean) {
     void updateRoute(route.route_type, route.stops.toSpliced(position, 0, point));
   });
   drawStops(route, !!host);
-  if (fit) map.fitBounds(line.getBounds(), { padding: [28, 28] });
 
   routeTypeEl.value = route.route_type;
   setRouteControls(true);
-  setStats([
-    { label: "Distance", value: formatDistance(route.distance), icon: "distance" },
-    { label: "Duration", value: formatDuration(route.duration), icon: "duration" },
-    ...(route.ascent !== undefined ? [{ label: "Ascent", value: `${Math.round(route.ascent)} m`, icon: "up" as const }] : []),
-    ...(route.descent !== undefined ? [{ label: "Descent", value: `${Math.round(route.descent)} m`, icon: "down" as const }] : []),
-  ]);
 
   const distances = cumulativeDistances(route.coordinates);
   const drawElevation = () =>
@@ -317,7 +308,7 @@ let redrawElevation: (() => void) | undefined;
 let lastWidth = 0;
 new ResizeObserver(([entry]) => {
   const width = Math.round(entry!.contentRect.width);
-  if (width !== lastWidth && current?.kind === "route") redrawElevation?.();
+  if (width !== lastWidth && mainRoute()) redrawElevation?.();
   lastWidth = width;
 }).observe(appEl);
 
@@ -343,17 +334,18 @@ function describeForModel(route: RouteData): string {
 /** Recompute the route after an edit made in the view. */
 async function updateRoute(routeType: RouteType, stops: LonLat[]) {
   if (!host || busy) return;
-  const previous = current?.kind === "route" ? current : undefined;
+  const previous = current;
+  if (!previous) return;
   setBusy(true);
   setStatus("Updating route…");
   hintEl.classList.add("fade");
   try {
     const route = await host.computeRoute(routeType, stops);
-    renderRoute(route, false);
+    renderMap({ ...previous, routes: [route, ...previous.routes.slice(1)] }, false);
     setStatus("");
     host.updateContext(describeForModel(route));
   } catch (e) {
-    if (previous) renderRoute(previous, false);
+    renderMap(previous, false);
     setStatus(e instanceof Error ? e.message : String(e), { error: true, timeout: 7000 });
   } finally {
     setBusy(false);
@@ -361,14 +353,17 @@ async function updateRoute(routeType: RouteType, stops: LonLat[]) {
 }
 
 routeTypeEl.addEventListener("change", () => {
-  if (current?.kind === "route") void updateRoute(routeTypeEl.value as RouteType, current.stops);
+  const route = mainRoute();
+  if (route) void updateRoute(routeTypeEl.value as RouteType, route.stops);
 });
 reverseBtn.addEventListener("click", () => {
-  if (current?.kind === "route") void updateRoute(current.route_type, current.stops.toReversed());
+  const route = mainRoute();
+  if (route) void updateRoute(route.route_type, route.stops.toReversed());
 });
 downloadBtn.addEventListener("click", async () => {
-  if (current?.kind !== "route" || !host) return;
-  const ok = await host.download(`${current.route_type}-route.gpx`, "application/gpx+xml", routeToGpx(current));
+  const route = mainRoute();
+  if (!route || !host) return;
+  const ok = await host.download(`${route.route_type}-route.gpx`, "application/gpx+xml", routeToGpx(route));
   const label = downloadBtn.querySelector("span")!;
   label.textContent = ok ? "Saved" : "Failed";
   setTimeout(() => (label.textContent = "GPX"), 2000);
@@ -377,11 +372,8 @@ fullscreenBtn.addEventListener("click", () => void host?.toggleFullscreen?.());
 
 // --- Reachable areas
 
-function renderReachableArea(data: ReachableAreaData) {
-  current = data;
-  overlay.clearLayers();
-  setRouteControls(false);
-  chooseBaseLayer(data.route_type);
+/** Draw reachable areas, and return their legend for the statistics bar. */
+function drawAreas(data: ReachableAreaData): Stat[] {
   const values = [...new Set(data.areas.map((a) => a.value))].sort((a, b) => a - b);
   const color = (value: number) => AREA_COLORS[values.indexOf(value) % AREA_COLORS.length]!;
   const format = (value: number) => (data.range_type === "time" ? formatDuration(value) : formatDistance(value));
@@ -401,44 +393,7 @@ function renderReachableArea(data: ReachableAreaData) {
   for (const center of centers.values()) {
     L.circleMarker(latLng(center), { radius: 6, color: "#fff", weight: 2, fillColor: "#1a1a18", fillOpacity: 1 }).addTo(overlay);
   }
-  map.fitBounds(overlay.getBounds(), { padding: [24, 24] });
-  setStats([{ label: "", value: ROUTE_LABELS[data.route_type] }, ...values.map((value) => ({ label: "", value: format(value), color: color(value) }))]);
-}
-
-// --- Points of interest
-
-function renderPois(data: PoisData) {
-  current = data;
-  overlay.clearLayers();
-  setRouteControls(false);
-  chooseBaseLayer();
-  const [[west, south], [east, north]] = data.bbox;
-  L.rectangle(
-    [
-      [south, west],
-      [north, east],
-    ],
-    { color: "#2563eb", weight: 1.5, dashArray: "5 6", fill: false, interactive: false },
-  ).addTo(overlay);
-  for (const poi of data.pois) {
-    const popup = node("div");
-    popup.append(node("b", poi.name));
-    if (poi.categories.length) popup.append(node("span", poi.categories.join(", ").replaceAll("_", " "), "muted"));
-    for (const key of ["opening_hours", "phone", "address"]) {
-      if (poi.tags[key]) popup.append(node("div", poi.tags[key]));
-    }
-    if (/^https?:\/\//.test(poi.tags.website ?? "")) {
-      const link = node("a", "Website");
-      link.href = poi.tags.website!;
-      popup.append(link);
-    }
-    L.marker([poi.latitude, poi.longitude], { icon: poiIcon(poi.categories) })
-      .bindPopup(popup)
-      .bindTooltip(poi.name)
-      .addTo(overlay);
-  }
-  map.fitBounds(overlay.getBounds(), { padding: [24, 24] });
-  setStats([{ label: data.pois.length === 1 ? "point of interest" : "points of interest", value: String(data.pois.length) }]);
+  return [{ label: "", value: ROUTE_LABELS[data.route_type] }, ...values.map((value) => ({ label: "", value: format(value), color: color(value) }))];
 }
 
 // --- Generic features: places and trails
@@ -469,31 +424,8 @@ function featurePopup(feature: MapFeature): HTMLElement {
   return popup;
 }
 
-function renderFeatures(data: FeaturesData) {
-  current = data;
-  overlay.clearLayers();
-  cursorMarker.remove();
-  setRouteControls(false);
-  chooseBaseLayer(data.route?.route_type);
-  const outline = { color: "#2563eb", weight: 1.5, dashArray: "5 6", fill: false, interactive: false };
-  if (data.bbox) {
-    const [[west, south], [east, north]] = data.bbox;
-    L.rectangle(
-      [
-        [south, west],
-        [north, east],
-      ],
-      outline,
-    ).addTo(overlay);
-  }
-  if (data.around) L.circle(latLng(data.around.center), { ...outline, radius: data.around.radius }).addTo(overlay);
-  if (data.route) {
-    const points = data.route.coordinates.map(latLng);
-    L.polyline(points, { color: "#fff", weight: 8, opacity: 0.9, interactive: false }).addTo(overlay);
-    L.polyline(points, { color: "#2563eb", weight: 4.5, interactive: false }).addTo(overlay);
-    drawStops(data.route, false);
-  }
-
+/** Draw places and trails, list them under the map, and return how many there are. */
+function drawFeatures(data: MapViewData): number {
   const hasLines = data.features.some((f) => f.lines?.length);
   let lineCount = 0;
   const items = data.features.map((feature) => {
@@ -516,8 +448,8 @@ function renderFeatures(data: FeaturesData) {
         .bindTooltip(feature.name, { sticky: true })
         .addTo(group);
     }
-    if (feature.point && hasLines) {
-      // Points listed with trails are landmarks (start, destination): keep them neutral
+    if (feature.point && feature.lines?.length) {
+      // The point of a trail is a landmark (start, destination): keep it neutral
       L.circleMarker(latLng(feature.point), { radius: 7, color: "#fff", weight: 2, fillColor: "#1a1a18", fillOpacity: 0.95 })
         .bindTooltip(feature.name)
         .addTo(group);
@@ -540,36 +472,62 @@ function renderFeatures(data: FeaturesData) {
     };
     return item;
   });
-  const bounds = overlay.getBounds();
-  if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
-
   itemsEl.replaceChildren(...items);
   listEl.hidden = items.length === 0;
   listEl.open = items.length > 0 && items.length <= 12;
-  listEl.querySelector("summary span")!.textContent = `${data.title} (${items.length})`;
-  setStats([
-    { label: items.length === 1 ? "result" : "results", value: String(items.length) },
-    ...(data.route ? [{ label: "route", value: formatDistance(data.route.distance) }] : []),
-  ]);
-  if (!items.length) setStatus("Nothing found in this area", { timeout: 6000 });
+  listEl.querySelector("summary span")!.textContent = `${data.title ?? (hasLines ? "Trails and places" : "Places")} (${items.length})`;
+  return items.length;
 }
 
-function render(data: MapData) {
+/** Other routes are drawn under the main one, in their own colour, and cannot be edited. */
+function drawOtherRoute(route: RouteData, index: number) {
+  const points = route.coordinates.map(latLng);
+  L.polyline(points, { color: "#fff", weight: 7, opacity: 0.85, interactive: false }).addTo(overlay);
+  L.polyline(points, { color: FEATURE_COLORS[index % FEATURE_COLORS.length]!, weight: 4 })
+    .bindTooltip(`${ROUTE_LABELS[route.route_type]} · ${formatDistance(route.distance)} · ${formatDuration(route.duration)}`, { sticky: true })
+    .addTo(overlay);
+  drawStops(route, false);
+}
+
+// --- The whole map: areas at the bottom, then trails and places, then routes
+
+function renderMap(data: MapViewData, fit: boolean) {
+  current = data;
+  overlay.clearLayers();
+  cursorMarker.remove();
+  const route = data.routes[0];
+  chooseBaseLayer(route?.route_type ?? data.areas[0]?.route_type);
+  setRouteControls(false);
+  const areaStats = data.areas.flatMap(drawAreas);
+  const count = drawFeatures(data);
+  data.routes.slice(1).forEach(drawOtherRoute);
+  if (route) drawMainRoute(route);
+  const bounds = overlay.getBounds();
+  if (fit && bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+
+  const countStat: Stat[] = count ? [{ label: count === 1 ? "result" : "results", value: String(count) }] : [];
+  if (route) {
+    setStats([
+      { label: "Distance", value: formatDistance(route.distance), icon: "distance" },
+      { label: "Duration", value: formatDuration(route.duration), icon: "duration" },
+      ...(route.ascent !== undefined ? [{ label: "Ascent", value: `${Math.round(route.ascent)} m`, icon: "up" as const }] : []),
+      ...(route.descent !== undefined ? [{ label: "Descent", value: `${Math.round(route.descent)} m`, icon: "down" as const }] : []),
+      ...countStat,
+    ]);
+  } else setStats([...areaStats, ...countStat]);
+}
+
+function render(data: MapViewData) {
   setStatus("");
-  if (data.kind === "route") {
-    renderRoute(data, true);
-    if (host) {
-      hintEl.hidden = false;
-      hintEl.classList.remove("fade");
-      setTimeout(() => hintEl.classList.add("fade"), 6000);
-    }
-  } else if (data.kind === "reachable_area") renderReachableArea(data);
-  else if (data.kind === "pois") renderPois(data);
-  else if (data.kind === "features") renderFeatures(data);
+  renderMap(data, true);
+  if (host && data.routes.length) {
+    hintEl.hidden = false;
+    hintEl.classList.remove("fade");
+    setTimeout(() => hintEl.classList.add("fade"), 6000);
+  }
 }
 
-const isMapData = (value: unknown): value is MapData =>
-  typeof value === "object" && value !== null && ["route", "reachable_area", "pois", "features"].includes((value as { kind?: string }).kind ?? "");
+const isMapData = (value: unknown): value is MapViewData => typeof value === "object" && value !== null && (value as { kind?: string }).kind === "map";
 
 // --- Connect to the host
 
@@ -599,6 +557,7 @@ function connectToHost() {
 
   app.ontoolinput = ({ arguments: args }) => {
     setStatus("Loading…");
+    // Show the stops right away, while the route is being computed
     const from = args?.from_coordinates;
     const to = args?.to_coordinates;
     if (isLonLat(from) && isLonLat(to)) {
@@ -622,16 +581,11 @@ function connectToHost() {
     async computeRoute(routeType, stops) {
       const result = await app.callServerTool({
         name: ROUTE_TOOL,
-        arguments: {
-          route_type: routeType,
-          from_coordinates: stops[0],
-          to_coordinates: stops.at(-1),
-          waypoints: stops.slice(1, -1),
-        },
+        arguments: { route_type: routeType, from_coordinates: stops[0], to_coordinates: stops.at(-1), waypoints: stops.slice(1, -1) },
       });
       const data = result.structuredContent;
-      if (result.isError || !isMapData(data) || data.kind !== "route") throw new Error(textOf(result.content) || "Could not compute the route");
-      return data;
+      if (result.isError || !isMapData(data) || !data.routes[0]) throw new Error(textOf(result.content) || "Could not compute the route");
+      return data.routes[0];
     },
     async download(filename, mimeType, content) {
       if (app.getHostCapabilities()?.downloadFile) {

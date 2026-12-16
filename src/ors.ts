@@ -1,5 +1,5 @@
 // Minimal OpenRouteService API client: https://playground.heigit.org/#/api-docs
-import type { LocationResult, LonLat, LonLatEle, Poi, PoisData, RangeType, ReachableAreaData, RouteData, RouteStep, RouteType } from "./types";
+import type { LocationResult, LonLat, LonLatEle, MapFeature, RangeType, ReachableAreaData, RouteData, RouteStep, RouteType } from "./types";
 
 /** Routing service (directions, isochrones), can be replaced by a self-hosted instance */
 export const DEFAULT_API_URL = "https://api.heigit.org/openrouteservice";
@@ -248,7 +248,8 @@ interface PoisResponse {
   }[];
 }
 
-export async function pois(config: OrsConfig, bbox: [LonLat, LonLat], filtersName?: string[]): Promise<PoisData> {
+/** Points of interest in the bounding box, as places with their category. */
+export async function pois(config: OrsConfig, bbox: [LonLat, LonLat], filtersName?: string[]): Promise<MapFeature[]> {
   const body: Record<string, unknown> = {
     request: "pois",
     geometry: { bbox, geojson: { type: "Point", coordinates: bbox[0] }, buffer: 200 },
@@ -258,21 +259,18 @@ export async function pois(config: OrsConfig, bbox: [LonLat, LonLat], filtersNam
   // The POIs endpoint returns a bare FeatureCollection, or a list of them
   const data = await request<PoisResponse | PoisResponse[]>(config, "/pois", { body, baseUrl: POIS_API_URL });
   const features = (Array.isArray(data) ? data : [data]).flatMap((d) => d.features ?? []);
-  return {
-    kind: "pois",
-    bbox,
-    pois: features.map((f): Poi => {
-      const { name, ...tags } = f.properties?.osm_tags ?? {};
-      const categories = Object.values(f.properties?.category_ids ?? {})
-        .map((c) => c.category_name)
-        .filter((c): c is string => !!c);
-      return {
-        name: name ?? categories[0] ?? "Unnamed",
-        categories,
-        longitude: f.geometry.coordinates[0],
-        latitude: f.geometry.coordinates[1],
-        tags,
-      };
-    }),
-  };
+  return features.map((f): MapFeature => {
+    const { name, website, ...tags } = f.properties?.osm_tags ?? {};
+    const category = Object.values(f.properties?.category_ids ?? {})
+      .map((c) => c.category_name)
+      .find((c): c is string => !!c)
+      ?.replaceAll("_", " ");
+    return {
+      name: name ?? category ?? "Unnamed",
+      ...(category ? { category } : {}),
+      point: f.geometry.coordinates,
+      tags,
+      ...(website ? { url: website } : {}),
+    };
+  });
 }

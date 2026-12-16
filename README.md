@@ -7,6 +7,7 @@
 <a href="https://goose-docs.ai/extension/?url=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp&type=streamable_http&id=openroute&name=OpenRoute&description=Plan%20hiking%20and%20cycling%20routes%20with%20OpenRouteService"><img src="https://goose-docs.ai/img/extension-install-dark.svg" alt="Install in Goose" height="25"></a>
 <a href="https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=OpenRoute&connectorUrl=https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp"><img src="https://img.shields.io/badge/Install_in_Claude-D97757?style=flat&logo=claude&logoColor=white" alt="Install in Claude" height="25"></a>
 <a href="https://insiders.vscode.dev/redirect/mcp/install?name=openroute&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fopenroute.vemonet.workers.dev%2Fmcp%22%7D"><img src="https://img.shields.io/badge/Install_in_VS_Code-007ACC?style=flat&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0yMy4xNSAyLjU4N0wxOC4yMS4yMWExLjQ5NCAxLjQ5NCAwIDAgMC0xLjcwNS4yOWwtOS40NiA4LjYzLTQuMTItMy4xMjhhLjk5OS45OTkgMCAwIDAtMS4yNzYuMDU3TC4zMjcgNy4yNjFBMSAxIDAgMCAwIC4zMjYgOC43NEwzLjg5OSAxMiAuMzI2IDE1LjI2YTEgMSAwIDAgMCAuMDAxIDEuNDc5TDEuNjUgMTcuOTRhLjk5OS45OTkgMCAwIDAgMS4yNzYuMDU3bDQuMTItMy4xMjggOS40NiA4LjYzYTEuNDkyIDEuNDkyIDAgMCAwIDEuNzA0LjI5bDQuOTQyLTIuMzc3QTEuNSAxLjUgMCAwIDAgMjQgMjAuMDZWMy45MzlhMS41IDEuNSAwIDAgMC0uODUtMS4zNTJ6bS01LjE0NiAxNC44NjFMMTAuODI2IDEybDcuMTc4LTUuNDQ4djEwLjg5NnoiLz48L3N2Zz4%3D" alt="Install in VS Code" height="25"></a>
+<a href="https://vemonet.github.io/mcp-registry/?server=dev.workers.vemonet.openroute/openroute-mcp"><img src="https://img.shields.io/badge/MCP_Registry-000000?style=flat&logo=modelcontextprotocol&logoColor=white" alt="MCP registry" height="25"></a>
 
 </div>
 
@@ -73,44 +74,49 @@ All coordinates are `[longitude, latitude]`.
   - Returns the 10 best matches with coordinates and description
 - **🏠 `get_coordinates_object`**: find possible locations (addresses) for given coordinates
   - `lon`, `lat` (number)
-- **🗺️ `create_route_from_to`**: create a route from a starting location to a destination, optionally through waypoints
+- **🗺️ `create_route_from_to`**: create a route from a starting location to a destination, optionally through waypoints, and show it on the **interactive map**
   - `route_type`: `driving-car`, `driving-hgv`, `cycling-regular`, `cycling-road`, `cycling-mountain`, `cycling-electric`, `foot-walking`, `foot-hiking` or `wheelchair`
   - `from_coordinates`, `to_coordinates`: `[lon, lat]`
   - `waypoints`: optional `[[lon, lat], ...]`
   - `include_gpx`: optional, also return the GPX file content to the model (large)
-  - Returns a summary for the model (distance, duration, elevation gain, main ways followed), and opens the **interactive map**
+  - `places`: optional places to show next to the route, e.g. results of the search tools
+  - `search_along`: optional, also find places close to the route and show them, e.g. drinking water along a ride. Takes `categories` and `tags` as for `search_osm_features`, and `distance`, the maximum distance from the route in metres (default 300)
+  - Returns a summary for the model: distance, duration, elevation gain, main ways followed, and the places found along the route
 - **⏱️ `get_reachable_area`**: compute the area that can be reached within a given time or distance from one or more starting points, shown on the map
   - `coordinates_list`: `[[lon, lat], ...]`
   - `route_type`
   - `range_type`: `time` (seconds) or `distance` (metres)
   - `area_range`: list of range values, e.g. `[600, 1200]`
-- **📌 `search_pois`**: search for points of interest in an area, shown on the map
+- **📌 `search_pois`**: search for points of interest in an area, returned as `places`
   - `bounding_box_coordinates`: `[[min_lon, min_lat], [max_lon, max_lat]]`
   - `filters_name`: optional list of names to filter on, e.g. `["Gas station", "Restaurant"]`
 
 OpenStreetMap tools, using the [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API). They search either around a point or in a `bounding_box_coordinates`:
 
-- **🚰 `search_osm_features`**: find places useful when planning an outing
+- **🚰 `search_osm_features`**: find places useful when planning an outing, returned as `places`
   - `categories`: any of `drinking_water`, `toilets`, `shelter`, `mountain_hut`, `viewpoint`, `peak`, `mountain_pass`, `waterfall`, `camp_site`, `picnic`, `food`, `groceries`, `accommodation`, `bike_repair`, `bike_shop`, `bike_rental`, `bike_parking`, `charging_station`, `parking`, `public_transport`
   - `tags`: any other OpenStreetMap tag filters, as `key`, `key=value` or `key=value1|value2`, e.g. `["natural=spring", "historic=castle|ruins"]`
 - **🥾 `search_known_routes`**: find waymarked hiking, cycling or mountain biking routes crossing an area, **worldwide**, with a few points along each route usable as waypoints. In Switzerland the official trail network is added, thanks to the Swiss Confederation **[api3.geo.admin.ch 🇨🇭](https://api3.geo.admin.ch)**
   - `kind`: `hiking`, `cycling` or `mountain_biking`
-- **🛤️ `search_along_route`**: compute a route, then find places close to it, e.g. drinking water along a ride
-  - `route_type`, `from_coordinates`, `to_coordinates`, `waypoints`: as for `create_route_from_to`
-  - `categories`, `tags`: as for `search_osm_features`
-  - `distance`: maximum distance from the route in metres (default 300)
-
-Weather, using [Open-Meteo](https://open-meteo.com) (no API key, free for non-commercial use):
+    Weather, using [Open-Meteo](https://open-meteo.com) (no API key, free for non-commercial use):
 
 - **🌦️ `get_weather_forecast`**: current weather and daily forecast at one or more locations, e.g. the start, the end and the high points of a route
   - `locations`: list of `[lon, lat]`, up to 20
   - `days`: number of days to forecast, starting today (default 3, up to 16)
 
+Display:
+
+- **🧭 `show_map`**: show places as markers on the interactive map, without querying any service
+  - `places`: the `places` returned by the search tools, a selection of them, or any `{ name, point, category }`. Extra fields are ignored
+  - `title`: optional title of the result list
+
 Two prompts are also provided: `scenic_hiking_route` and `scenic_biking_route`.
 
 ## 🧭 Interactive map
 
-Every tool except the weather and the two geocoding ones returns `structuredContent` that is rendered by the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: points of interest, places and trails are shown as markers and lines with a clickable result list.
+Three tools open the same lightweight map view (`ui://openroute-mcp/map.html`) in clients supporting MCP Apps: `create_route_from_to`, `get_reachable_area` and `show_map`. The geocoding, search and weather tools only return data: agents call them many times while planning, and a map for each call clutters the conversation. Once the agent knows which places are worth showing, it passes them to `show_map`, or to `create_route_from_to` to show them next to a route.
+
+Places are shown as markers with a colour and icon per kind, with a clickable result list.
 
 For routes, the user can:
 

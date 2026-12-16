@@ -22,6 +22,8 @@ export type LonLat = [number, number];
 export type LonLatEle = [number, number, number?];
 
 export const ROUTE_TOOL = "create_route_from_to";
+/** Shows given places on the map, without a route */
+export const MAP_TOOL = "show_map";
 export const MAP_RESOURCE_URI = "ui://openroute-mcp/map.html";
 
 export interface LocationResult {
@@ -45,7 +47,7 @@ export interface RouteStep {
   index: number;
 }
 
-/** `structuredContent` of the route tool, rendered by the map view. */
+/** A computed route with its geometry, drawn by the map view. */
 export interface RouteData {
   kind: "route";
   route_type: RouteType;
@@ -76,27 +78,12 @@ export interface ReachableArea {
   area?: number;
 }
 
-/** `structuredContent` of the reachable area tool. */
+/** Computed reachable areas with their polygons, drawn by the map view. */
 export interface ReachableAreaData {
   kind: "reachable_area";
   route_type: RouteType;
   range_type: RangeType;
   areas: ReachableArea[];
-}
-
-export interface Poi {
-  name: string;
-  categories: string[];
-  longitude: number;
-  latitude: number;
-  tags: Record<string, string>;
-}
-
-/** `structuredContent` of the POI search tool. */
-export interface PoisData {
-  kind: "pois";
-  bbox: [LonLat, LonLat];
-  pois: Poi[];
 }
 
 /** Anything that can be drawn on the map: a point, lines, or both. */
@@ -113,17 +100,13 @@ export interface MapFeature {
   url?: string;
 }
 
-/** `structuredContent` of the tools returning places or trails: generic features drawn on the map. */
-export interface FeaturesData {
-  kind: "features";
-  title: string;
+/** `structuredContent` of the map tool: everything the view draws, with the full geometry. */
+export interface MapViewData {
+  kind: "map";
+  title?: string;
+  /** The first route is the one the user can edit in the view */
+  routes: RouteData[];
+  areas: ReachableAreaData[];
+  /** Places (points) and trails (lines) */
   features: MapFeature[];
-  /** Searched area, drawn as a dashed outline */
-  bbox?: [LonLat, LonLat];
-  /** Searched circle around a point, radius in metres */
-  around?: { center: LonLat; radius: number };
-  /** Route the features were searched along */
-  route?: RouteData;
 }
-
-export type MapData = RouteData | ReachableAreaData | PoisData | FeaturesData;

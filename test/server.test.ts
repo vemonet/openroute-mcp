@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { withUserKey } from "../src/ors";
 import { createServer } from "../src/server";
 import { MAP_RESOURCE_URI } from "../src/types";
-import { directionsResponse, geocodeResponse, overpassPlaces, overpassRoutes, stubFetch, weatherLocation } from "./fixtures";
+import { directionsResponse, geocodeResponse, isochronesResponse, overpassPlaces, overpassRoutes, stubFetch, weatherLocation } from "./fixtures";
 
 async function connect(routes: Parameters<typeof stubFetch>[0], key?: string) {
   const stub = stubFetch(routes);
@@ -22,7 +22,7 @@ async function connect(routes: Parameters<typeof stubFetch>[0], key?: string) {
 const textOf = (result: { content?: unknown }) => ((result.content as { text?: string }[])[0]?.text ?? "") as string;
 
 describe("MCP server", () => {
-  it("lists tools, linking map tools to the UI resource", async () => {
+  it("lists tools, only those showing a route, an area or chosen places have a view", async () => {
     const { client } = await connect({});
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -30,23 +30,27 @@ describe("MCP server", () => {
       "get_coordinates_object",
       "get_reachable_area",
       "get_weather_forecast",
-      "search_along_route",
       "search_known_routes",
       "search_location_coordinates",
       "search_osm_features",
       "search_pois",
+      "show_map",
     ]);
-    // Every tool shows its results on the map, except the weather and the geocoding tools that agents call repeatedly
+    // The geocoding, search and weather tools only return data: agents call them repeatedly, a map per call clutters the conversation
     for (const tool of tools) {
-      if (["search_location_coordinates", "get_coordinates_object", "get_weather_forecast"].includes(tool.name)) {
-        expect(tool._meta?.ui, tool.name).toBeUndefined();
-        continue;
-      }
-      expect((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, tool.name).toBe(MAP_RESOURCE_URI);
+      if (["create_route_from_to", "get_reachable_area", "show_map"].includes(tool.name)) {
+        expect((tool._meta as { ui: { resourceUri: string } }).ui.resourceUri, tool.name).toBe(MAP_RESOURCE_URI);
+      } else expect(tool._meta?.ui, tool.name).toBeUndefined();
     }
     // Hints are explicit, and the server comes with its logo
     for (const tool of tools) {
-      expect(tool.annotations, tool.name).toEqual({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+      // The map of places is the only tool that does not query an external service
+      expect(tool.annotations, tool.name).toEqual({
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: tool.name !== "show_map",
+      });
     }
     expect(client.getServerVersion()?.icons?.[0]).toMatchObject({ mimeType: "image/svg+xml" });
     expect(atob(client.getServerVersion()!.icons![0]!.src.split(",")[1]!)).toContain("<svg");
@@ -84,11 +88,23 @@ describe("MCP server", () => {
       [6.65, 46.53],
       [6.66, 46.535],
     ]);
-    const summary = textOf(result);
-    expect(summary).toContain("Route (foot-hiking): 2.8 km, about 40 min, 115 m ascent, 30 m descent.");
-    expect(summary).toContain("Rue <Centrale> (900 m)");
-    expect(result.content).toHaveLength(1);
-    expect(result.structuredContent).toMatchObject({ kind: "route", route_type: "foot-hiking", stop_indexes: [0, 2, 3] });
+    expect(result.content).toHaveLength(2);
+    const data = JSON.parse(textOf(result)) as { route: Record<string, unknown> };
+    expect(data.route).toMatchObject({
+      route_type: "foot-hiking",
+      distance: "2.8 km",
+      duration: "40 min",
+      ascent_m: 115,
+      descent_m: 30,
+    });
+    expect(data.route.main_ways).toContain("Rue <Centrale> (900 m)");
+    // The geometry only goes to the map view
+    expect(data.route).not.toHaveProperty("coordinates");
+    expect(result.structuredContent).toMatchObject({
+      kind: "map",
+      routes: [{ kind: "route", route_type: "foot-hiking", stop_indexes: [0, 2, 3] }],
+      features: [],
+    });
   });
 
   it("returns the GPX on request", async () => {
@@ -97,7 +113,7 @@ describe("MCP server", () => {
       name: "create_route_from_to",
       arguments: { route_type: "foot-hiking", from_coordinates: [6.63141, 46.520381], to_coordinates: [6.66, 46.535], include_gpx: true },
     });
-    const resource = (result.content as { type: string; resource?: { mimeType: string; text: string } }[])[1]!;
+    const resource = (result.content as { type: string; resource?: { mimeType: string; text: string } }[])[2]!;
     expect(resource.resource!.mimeType).toBe("application/gpx+xml");
     expect(resource.resource!.text).toContain("<trkseg>");
   });
@@ -189,13 +205,12 @@ describe("MCP server", () => {
       '[out:json][timeout:25];(nwr["amenity"="drinking_water"](around:1500,46.52,6.63);nwr["drinking_water"="yes"](around:1500,46.52,6.63);' +
         'nwr["tourism"="alpine_hut"](around:1500,46.52,6.63););out center tags 100;',
     );
-    const data = result.structuredContent as { kind: string; around: unknown; features: { name: string; point: number[]; url: string }[] };
-    expect(data.around).toEqual({ center: [6.63, 46.52], radius: 1500 });
+    const { places } = result.structuredContent as { places: { name: string; point: number[]; url: string }[] };
     // The relation without coordinates is dropped
-    expect(data.features).toHaveLength(2);
-    expect(data.features[0]).toMatchObject({ name: "Fontaine de la Palud", category: "drinking water", point: [6.63, 46.52], tags: { ele: "510" } });
-    expect(data.features[1]).toMatchObject({ name: "Alpine hut", point: [6.64, 46.53], url: "https://hut.example.org" });
-    expect(textOf(result)).toContain('"coordinates":[6.63,46.52]');
+    expect(places).toHaveLength(2);
+    expect(places[0]).toMatchObject({ name: "Fontaine de la Palud", category: "drinking water", point: [6.63, 46.52], tags: { ele: "510" } });
+    expect(places[1]).toMatchObject({ name: "Alpine hut", point: [6.64, 46.53], url: "https://hut.example.org" });
+    expect(JSON.parse(textOf(result))).toEqual({ places });
   });
 
   it("requires an area and a filter for OpenStreetMap searches", async () => {
@@ -239,24 +254,14 @@ describe("MCP server", () => {
     expect(requests[0]!.body).toBe(
       '[out:json][timeout:25];relation["type"="route"]["route"~"^(hiking|foot)$"](46.5,6.6,46.6,6.7);out geom(46.5,6.6,46.6,6.7) 20;',
     );
-    const data = result.structuredContent as { features: { name: string; category: string; lines: number[][][]; tags: Record<string, string> }[] };
-    expect(data.features[0]).toMatchObject({ name: "Via Francigena", category: "international hiking route", tags: { ref: "70", distance: "1900 km" } });
-    expect(data.features[0]!.lines).toEqual([
-      [
-        [6.6, 46.5],
-        [6.61, 46.51],
-        [6.62, 46.52],
-      ],
-      [
-        [6.62, 46.52],
-        [6.63, 46.53],
-      ],
-    ]);
-    expect(textOf(result)).toContain('"sample_points":[[6.6,46.5]');
+    const data = result.structuredContent as { trails: { name: string; category: string; sample_points: number[][]; tags: Record<string, string> }[] };
+    expect(data.trails[0]).toMatchObject({ name: "Via Francigena", category: "international hiking route", tags: { ref: "70", distance: "1900 km" } });
+    expect(data.trails[0]!.sample_points[0]).toEqual([6.6, 46.5]);
+    // The geometry is left out
     expect(textOf(result)).not.toContain('"lines"');
     // The Swiss trails crossing the same bounding box come after the OpenStreetMap routes
     expect(requests[1]!.url.searchParams.get("geometry")).toBe("6.6,46.5,6.7,46.6");
-    expect(data.features.at(-1)).toMatchObject({ name: "Rhone-Route", category: "Swiss hiking trail", tags: { ref: "1" } });
+    expect(data.trails.at(-1)).toMatchObject({ name: "Rhone-Route", category: "Swiss hiking trail", tags: { ref: "1" } });
   });
 
   it("keeps the routes of one source when the other fails", async () => {
@@ -267,23 +272,69 @@ describe("MCP server", () => {
     expect(textOf(result)).toContain("A source could not be queried: Swiss geo API error 404");
   });
 
-  it("searches along a computed route", async () => {
+  it("shows places next to a route, given or searched along it", async () => {
     const { client, requests } = await connect({ "/geojson": { body: directionsResponse }, "/api/interpreter": { body: overpassPlaces } });
     const result = await client.callTool({
-      name: "search_along_route",
+      name: "create_route_from_to",
       arguments: {
         route_type: "cycling-mountain",
         from_coordinates: [6.63141, 46.520381],
         to_coordinates: [6.66, 46.535],
-        categories: ["drinking_water"],
-        distance: 250,
+        // Whole objects returned by the search tools are accepted, extra fields are ignored
+        places: [{ name: "Hut", point: [6.64, 46.53], category: "alpine hut", tags: { ele: "2100" }, distance: 12 }],
+        search_along: { categories: ["drinking_water"], distance: 250 },
       },
     });
     expect(result.isError).toBeFalsy();
     expect(requests).toHaveLength(2);
     expect(requests[1]!.body).toContain('nwr["amenity"="drinking_water"](around:250,46.520381,6.63141,46.525,6.64,46.53,6.65,46.535,6.66);');
-    expect(result.structuredContent).toMatchObject({ kind: "features", title: "Within 250 m of the route", route: { kind: "route", distance: 2750.4 } });
-    expect(textOf(result)).toContain("Places within 250 m of the route");
+    const view = result.structuredContent as { title: string; routes: unknown[]; features: { name: string }[] };
+    expect(view.title).toBe("Within 250 m of the route");
+    expect(view.routes).toHaveLength(1);
+    expect(view.features.map((f) => f.name)).toEqual(["Hut", "Fontaine de la Palud", "Alpine hut"]);
+    expect(view.features[0]).toEqual({ name: "Hut", point: [6.64, 46.53], category: "alpine hut", tags: { ele: "2100" } });
+    // The model gets the places found, not those it gave
+    expect((JSON.parse(textOf(result)) as { places_along: unknown[] }).places_along).toHaveLength(2);
+    expect((result.content as { text: string }[])[1]!.text).toContain("with 3 places");
+
+    const noFilter = await client.callTool({
+      name: "create_route_from_to",
+      arguments: { route_type: "foot-hiking", from_coordinates: [6.63, 46.52], to_coordinates: [6.66, 46.535], search_along: {} },
+    });
+    expect(textOf(noFilter)).toContain("categories or tags");
+    expect(requests).toHaveLength(2);
+  });
+
+  it("shows reachable areas on the map", async () => {
+    const { client } = await connect({ "/v2/isochrones/cycling-regular": { body: isochronesResponse } });
+    const result = await client.callTool({
+      name: "get_reachable_area",
+      arguments: { coordinates_list: [[6.63, 46.52]], route_type: "cycling-regular", range_type: "time", area_range: [600] },
+    });
+    expect(JSON.parse(textOf(result))).toMatchObject({ route_type: "cycling-regular", areas: [{ center: [6.63, 46.52], within: "10 min", area_km2: 12.5 }] });
+    expect(result.structuredContent).toMatchObject({ kind: "map", routes: [], areas: [{ kind: "reachable_area", range_type: "time" }] });
+  });
+
+  it("shows given places on the map without querying any service", async () => {
+    const { client, requests } = await connect({});
+    const result = await client.callTool({
+      name: "show_map",
+      arguments: { title: "Huts", places: [{ name: "Hut", point: [6.64, 46.53], category: "alpine hut", url: "https://hut.example.org" }] },
+    });
+    expect(result.structuredContent).toEqual({
+      kind: "map",
+      title: "Huts",
+      routes: [],
+      areas: [],
+      features: [{ name: "Hut", point: [6.64, 46.53], category: "alpine hut", url: "https://hut.example.org" }],
+    });
+    expect(textOf(result)).toContain("1 places are displayed");
+    expect(requests).toHaveLength(0);
+
+    const empty = await client.callTool({ name: "show_map", arguments: { places: [] } });
+    expect(empty.isError).toBe(true);
+    const swapped = await client.callTool({ name: "show_map", arguments: { places: [{ name: "X", point: [46.5, 96.6] }] } });
+    expect(textOf(swapped)).toContain("coordinates must be given as [longitude, latitude]");
   });
 
   it("only queries the Swiss trail network in Switzerland", async () => {

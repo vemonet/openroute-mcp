@@ -107,7 +107,7 @@ describe("other endpoints", () => {
       ["Restaurant"],
     );
     expect(requests[0]!.body).toMatchObject({ request: "pois", filters: { name: ["Restaurant"] } });
-    expect(data.pois).toEqual([{ name: "Chez Test", categories: ["restaurant"], longitude: 6.63, latitude: 46.52, tags: { website: "https://example.org" } }]);
+    expect(data).toEqual([{ name: "Chez Test", category: "restaurant", point: [6.63, 46.52], tags: {}, url: "https://example.org" }]);
   });
 });
 
